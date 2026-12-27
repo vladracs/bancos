@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rankings — 3 Perspectivas de Análise</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f5f7fa; color: #333; margin: 0; padding: 0; }
+        .container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+        header { background: linear-gradient(135deg, #076B27 0%, #0d5620 100%); color: white; padding: 25px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(7, 107, 39, 0.15); display: flex; justify-content: space-between; align-items: center; }
+        header .title { flex: 1; }
+        header h1 { margin: 0 0 8px; font-size: 1.8rem; font-weight: 700; }
+        header p { margin: 4px 0; font-size: 13px; opacity: 0.95; }
+        .help-btn { background: rgba(255,255,255,0.2); border: 2px solid white; color: white; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+        .help-btn:hover { background: rgba(255,255,255,0.3); }
+
+        /* CENÁRIO SELECTOR */
+        .cenario-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+        .cenario-card { background: white; border: 3px solid #e0e0e0; border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.2s; text-align: center; }
+        .cenario-card:hover { border-color: #076B27; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(7,107,39,0.15); }
+        .cenario-card.active { border-color: #076B27; background: linear-gradient(135deg, #f0f7f0 0%, #e8f5e9 100%); box-shadow: 0 4px 16px rgba(7,107,39,0.2); }
+        .cenario-card .emoji { font-size: 2rem; margin-bottom: 8px; }
+        .cenario-card .nome { font-weight: 700; font-size: 1.05rem; color: #076B27; margin-bottom: 4px; }
+        .cenario-card .subtitle { font-size: 11px; color: #888; margin-bottom: 10px; }
+        .cenario-card .pesos-mini { font-size: 10px; color: #666; font-family: 'Courier New', monospace; line-height: 1.5; }
+
+        .cenario-info { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 5px solid #076B27; }
+        .cenario-info h2 { margin: 0 0 8px; color: #076B27; font-size: 1.3rem; }
+        .cenario-info .pergunta { font-size: 15px; font-style: italic; color: #444; margin-bottom: 12px; }
+        .cenario-info .racional { font-size: 13px; color: #666; line-height: 1.7; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 12px; max-width: 850px; width: 90%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); margin: auto; }
+        .modal-header { background: linear-gradient(135deg, #076B27 0%, #0d5620 100%); color: white; padding: 25px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { margin: 0; font-size: 1.4rem; }
+        .modal-close { background: none; border: none; color: white; font-size: 24px; cursor: pointer; font-weight: bold; }
+        .modal-body { padding: 25px; }
+        .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 25px; }
+        .level-option { padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; text-align: center; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+        .level-option:hover { border-color: #076B27; background: #f0f7f0; }
+        .level-option.active { background: #076B27; color: white; border-color: #076B27; }
+        .level-content { display: none; }
+        .level-content.active { display: block; }
+        .level-content h3 { color: #076B27; margin-top: 0; font-size: 1.15rem; font-weight: 700; }
+        .level-content h4 { color: #0d5620; font-size: 1rem; margin: 16px 0 8px; }
+        .level-content p { color: #555; font-size: 13px; line-height: 1.8; margin: 12px 0; }
+        .level-content ul { color: #555; font-size: 13px; line-height: 1.8; margin: 12px 0; padding-left: 20px; }
+        .level-content li { margin: 8px 0; }
+        .level-content strong { color: #333; }
+        .level-content code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-family: 'Courier New', monospace; font-size: 12px; }
+        .weights-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+        .weights-table th, .weights-table td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; font-size: 12px; }
+        .weights-table th { background: #f0f0f0; font-weight: 700; }
+        .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 15px; border-radius: 6px; margin: 12px 0; font-size: 12px; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #ddd; overflow-x: auto; }
+        .tab-button { padding: 12px 18px; background: white; border: none; cursor: pointer; font-weight: 600; font-size: 13px; border-bottom: 3px solid transparent; transition: all 0.2s; color: #666; white-space: nowrap; }
+        .tab-button:hover { color: #076B27; }
+        .tab-button.active { border-bottom-color: #076B27; color: #076B27; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .filter-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-group select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+
+        .ranking-table { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: hidden; width: 100%; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #f8f9fa; padding: 12px; text-align: left; font-weight: 700; border-bottom: 2px solid #e0e0e0; }
+        th:nth-child(3) { text-align: right; padding-right: 20px; }
+        td { padding: 12px; border-bottom: 1px solid #f0f0f0; }
+        td:nth-child(3) { text-align: right; padding-right: 20px; font-family: 'Courier New', monospace; }
+        tr:hover { background: #f9f9f9; }
+        .rank-badge { display: inline-block; width: 32px; height: 32px; border-radius: 50%; background: #076B27; color: white; text-align: center; line-height: 32px; font-weight: 700; font-size: 14px; }
+        .rank-1 { background: linear-gradient(135deg, #d4af37 0%, #f5e6d3 100%); color: #333; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%); color: #333; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32 0%, #e8c9b3 100%); color: #333; }
+
+        /* COMPARADOR */
+        .comparador { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 20px; overflow-x: auto; }
+        .comp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .comp-table th { background: #f8f9fa; padding: 12px 10px; text-align: center; font-weight: 700; border: 1px solid #e0e0e0; }
+        .comp-table th:first-child { text-align: left; }
+        .comp-table td { padding: 10px; border: 1px solid #f0f0f0; text-align: center; }
+        .comp-table td:first-child { text-align: left; font-weight: 600; }
+        .comp-pos { display: inline-block; width: 28px; height: 28px; border-radius: 50%; line-height: 28px; font-weight: 700; font-size: 12px; }
+        .comp-pos-1 { background: linear-gradient(135deg, #d4af37, #f5e6d3); }
+        .comp-pos-2 { background: linear-gradient(135deg, #c0c0c0, #e8e8e8); }
+        .comp-pos-3 { background: linear-gradient(135deg, #cd7f32, #e8c9b3); }
+        .comp-pos-4, .comp-pos-5 { background: #f0f0f0; color: #888; }
+        .comp-score { font-size: 10px; color: #999; font-family: 'Courier New', monospace; display: block; margin-top: 2px; }
+
+        .heatmap { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: auto; padding: 20px; }
+        .heatmap-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .heatmap-table th { background: #f8f9fa; padding: 10px 8px; text-align: center; font-weight: 700; border: 1px solid #e0e0e0; }
+        .heatmap-table td { padding: 8px; border: 1px solid #e0e0e0; text-align: center; font-weight: 600; font-family: 'Courier New', monospace; font-size: 11px; }
+        .heatmap-table td:first-child { text-align: left; background: #f9f9f9; font-family: inherit; font-size: 12px; padding: 10px; width: 280px; }
+        .heat-1 { background: #d4edda; color: #155724; }
+        .heat-2 { background: #fff3cd; color: #856404; }
+        .heat-3 { background: #f8d7da; color: #721c24; }
+
+        .info { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px 15px; border-radius: 6px; font-size: 12px; margin-bottom: 20px; }
+
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 15px; }
+            .cenario-bar { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="title">
+            <h1>📊 Rankings — 3 Perspectivas de Análise</h1>
+            <p><strong>Escolha a lente:</strong> Saúde Institucional, Desempenho Atual ou Estabilidade</p>
+        </div>
+        <button class="help-btn" onclick="abrirModal()">❓ O que é isto?</button>
+    </header>
+
+    <!-- SELETOR DE CENÁRIOS -->
+    <div class="cenario-bar" id="cenario-bar"></div>
+
+    <!-- INFO DO CENÁRIO ATIVO -->
+    <div class="cenario-info" id="cenario-info"></div>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📊 Entendendo os Rankings</h2>
+                <button class="modal-close" onclick="fecharModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 12px; color: #999; margin-bottom: 20px; font-style: italic;">
+                    Escolha seu nível de profundidade:
+                </p>
+                <div class="level-selector">
+                    <button class="level-option active" onclick="selecionarLevel('introducao')">📖<br>Introdução</button>
+                    <button class="level-option" onclick="selecionarLevel('cenarios')">🎯<br>Os 3 Cenários</button>
+                    <button class="level-option" onclick="selecionarLevel('tecnico')">🔬<br>Técnico</button>
+                    <button class="level-option" onclick="selecionarLevel('validacao')">🔍<br>Estrutura</button>
+                </div>
+
+                <div id="level-introducao" class="level-content active">
+                    <h3>📖 Por Que 3 Perspectivas?</h3>
+                    <p>Não existe um único "melhor banco" — depende da <strong>pergunta que você faz</strong>.</p>
+                    <p>Um banco pode ser excelente em rentabilidade hoje, mas frágil em capital. Outro pode ter resultado modesto, mas ser sólido e resiliente. Qual é "melhor"? Depende do que você valoriza.</p>
+                    <p>Por isso oferecemos <strong>3 lentes diferentes</strong>, cada uma priorizando dimensões distintas:</p>
+                    <ul>
+                        <li><strong>🏛️ Saúde Institucional:</strong> Foco em sobrevivência de longo prazo</li>
+                        <li><strong>💰 Desempenho Atual:</strong> Foco em resultados concretos hoje</li>
+                        <li><strong>⚖️ Estabilidade:</strong> Foco em equilíbrio entre todas as frentes</li>
+                    </ul>
+                    <p>O mesmo banco pode ocupar posições diferentes em cada lente — e isso é informativo, não contraditório.</p>
+                </div>
+
+                <div id="level-cenarios" class="level-content">
+                    <h3>🎯 As 3 Filosofias de Peso</h3>
+
+                    <h4>🏛️ Saúde Institucional (40-30-20-10)</h4>
+                    <p><strong>Premissa:</strong> Gestão é <em>leading indicator</em> — prediz o futuro.</p>
+                    <p>Prioriza qualidade de crédito, capital e resiliência. Um banco lucrativo hoje mas mal gerido pode quebrar; um bem gerido com resultado fraco tende a se recuperar.</p>
+                    <table class="weights-table">
+                        <tr><th>Dimensão</th><th>Peso</th></tr>
+                        <tr><td>Gestão</td><td><strong>40%</strong></td></tr>
+                        <tr><td>Custos</td><td>30%</td></tr>
+                        <tr><td>Liquidez</td><td>20%</td></tr>
+                        <tr><td>Rentabilidade</td><td>10%</td></tr>
+                    </table>
+
+                    <h4>💰 Desempenho Atual (35-35-20-10)</h4>
+                    <p><strong>Premissa:</strong> "Resultado é o que importa."</p>
+                    <p>Prioriza eficiência e lucro — o desempenho concreto aqui e agora. Custos baixos e rentabilidade alta refletem uma operação que está de fato funcionando.</p>
+                    <table class="weights-table">
+                        <tr><th>Dimensão</th><th>Peso</th></tr>
+                        <tr><td>Custos</td><td><strong>35%</strong></td></tr>
+                        <tr><td>Rentabilidade</td><td><strong>35%</strong></td></tr>
+                        <tr><td>Gestão</td><td>20%</td></tr>
+                        <tr><td>Liquidez</td><td>10%</td></tr>
+                    </table>
+
+                    <h4>⚖️ Estabilidade (30-30-20-20)</h4>
+                    <p><strong>Premissa:</strong> Equilíbrio importa mais que excelência pontual.</p>
+                    <p>Distribui o peso de forma balanceada. Não assume que uma dimensão prediz as outras — premia consistência geral.</p>
+                    <table class="weights-table">
+                        <tr><th>Dimensão</th><th>Peso</th></tr>
+                        <tr><td>Gestão</td><td>30%</td></tr>
+                        <tr><td>Custos</td><td>30%</td></tr>
+                        <tr><td>Liquidez</td><td>20%</td></tr>
+                        <tr><td>Rentabilidade</td><td>20%</td></tr>
+                    </table>
+                </div>
+
+                <div id="level-tecnico" class="level-content">
+                    <h3>🔬 Metodologia Técnica</h3>
+                    <p><strong>Normalização via Z-Score (com inversão):</strong></p>
+                    <p><code>Se menor=melhor: valor_ajustado = -valor_original</code><br>
+                       <code>z = (valor_ajustado - μ) / σ</code></p>
+                    <p>Garante que Z > 0 sempre = desempenho acima da média.</p>
+
+                    <p><strong>Score por Dimensão (peso dos indicadores):</strong></p>
+                    <p><code>Score_dim = Σ(z_ind × peso_ind) / Σ(pesos)</code></p>
+
+                    <p><strong>Score Geral (varia por cenário):</strong></p>
+                    <p><code>Score = Σ(Score_dim × peso_dim_cenário)</code></p>
+
+                    <p>Os pesos <em>dentro</em> de cada dimensão (peso dos indicadores) são <strong>iguais nos 3 cenários</strong>. O que muda é apenas o peso <em>entre</em> as dimensões.</p>
+
+                    <div class="warning">
+                        <strong>⚠️ Inversão:</strong> 5 indicadores são "menor=melhor" (custos e inadimplência): IND1A, IND1B, IND1C, IND1D, IND2A. Seus valores são invertidos antes do Z-Score.
+                    </div>
+
+                    <p><strong>Cores (Heatmap):</strong></p>
+                    <ul>
+                        <li><span style="color:#155724;">■ Verde</span> = Z > +1</li>
+                        <li><span style="color:#856404;">■ Amarelo</span> = -1 ≤ Z ≤ +1</li>
+                        <li><span style="color:#721c24;">■ Vermelho</span> = Z < -1</li>
+                    </ul>
+                </div>
+
+                <div id="level-validacao" class="level-content">
+                    <h3>🔍 Estrutura e Validação</h3>
+                    <p><strong>4 Dimensões × 5 Indicadores = 20 Indicadores</strong></p>
+                    <ul>
+                        <li><strong>GESTÃO:</strong> qualidade creditícia e capital</li>
+                        <li><strong>CUSTOS:</strong> eficiência operacional</li>
+                        <li><strong>LIQUIDEZ:</strong> financiamento e intermediação</li>
+                        <li><strong>RENTABILIDADE:</strong> geração de lucro</li>
+                    </ul>
+                    <p><strong>Fonte:</strong> Dados contábeis, série de 38 meses, relatórios padronizados.</p>
+                    <p><strong>Validações:</strong></p>
+                    <ul>
+                        <li>✅ Z-Score normalizado (todas as escalas comparáveis)</li>
+                        <li>✅ Inversão para indicadores menor=melhor</li>
+                        <li>✅ Pesos dos indicadores somam 100% por dimensão</li>
+                        <li>✅ 3 cenários de peso entre dimensões</li>
+                        <li>✅ Comparabilidade entre anos e instituições</li>
+                    </ul>
+                    <p><strong>Nota sobre os cenários:</strong> nenhum cenário é "o correto" — são lentes complementares. A aba <strong>Comparador</strong> mostra os 3 lado a lado.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-button active" onclick="showTab('overall')">🏅 Geral</button>
+        <button class="tab-button" onclick="showTab('grupos')">📊 Por Dimensão</button>
+        <button class="tab-button" onclick="showTab('indicadores')">📈 Por Indicador</button>
+        <button class="tab-button" onclick="showTab('comparador')">🔬 Comparador</button>
+        <button class="tab-button" onclick="showTab('heatmap')">🔥 Heatmap</button>
+    </div>
+
+    <div id="overall" class="tab-content active">
+        <div class="info" id="overall-info"></div>
+        <div class="filter-group">
+            <select id="ano-overall" onchange="mostrarGeral()"><option value="">Todos os anos</option></select>
+        </div>
+        <div id="overall-content"></div>
+    </div>
+
+    <div id="grupos" class="tab-content">
+        <div class="info">ℹ️ Score por dimensão (pesos dos indicadores + inversão). Igual nos 3 cenários — o cenário só muda a combinação final.</div>
+        <div class="filter-group">
+            <select id="grupo-select" onchange="mostrarGrupo()">
+                <option value="GESTÃO">GESTÃO</option>
+                <option value="CUSTOS">CUSTOS</option>
+                <option value="LIQUIDEZ">LIQUIDEZ</option>
+                <option value="RENTABILIDADE">RENTABILIDADE</option>
+            </select>
+            <select id="ano-grupo" onchange="mostrarGrupo()"><option value="">Todos os anos</option></select>
+        </div>
+        <div id="grupo-content"></div>
+    </div>
+
+    <div id="indicadores" class="tab-content">
+        <div class="info">ℹ️ Desempenho por indicador (valor % + Z-Score). Independente de cenário.</div>
+        <div class="filter-group">
+            <select id="ind-select" onchange="mostrarIndicador()"></select>
+            <select id="ano-ind" onchange="mostrarIndicador()"><option value="">Todos os anos</option></select>
+        </div>
+        <div id="ind-content"></div>
+    </div>
+
+    <div id="comparador" class="tab-content">
+        <div class="info">ℹ️ Os 3 cenários lado a lado. Veja como a posição de cada instituição muda conforme a lente de análise.</div>
+        <div class="filter-group">
+            <select id="ano-comp" onchange="mostrarComparador()"><option value="">Todos os anos</option></select>
+        </div>
+        <div id="comparador-content"></div>
+    </div>
+
+    <div id="heatmap" class="tab-content">
+        <div class="info">ℹ️ Mapa de calor com Z-Scores (inversão aplicada). Independente de cenário. Verde (+1σ) | Amarelo (±1σ) | Vermelho (-1σ). ↑ maior=melhor, ↓ menor=melhor.</div>
+        <div class="filter-group">
+            <select id="ano-heat" onchange="mostrarHeatmap()"><option value="">Todos os anos</option></select>
+        </div>
+        <div id="heatmap-content"></div>
+    </div>
+</div>
+
+<script>
+const rawData = {"bancos": ["BCO BRADESCO S.A.", "BCO DO BRASIL S.A.", "BCO SANTANDER (BRASIL) S.A.", "CAIXA ECONOMICA FEDERAL", "ITAÚ UNIBANCO S.A.", "MÉDIA SEGMENTO"], "bancos_5": ["BCO BRADESCO S.A.", "BCO DO BRASIL S.A.", "BCO SANTANDER (BRASIL) S.A.", "CAIXA ECONOMICA FEDERAL", "ITAÚ UNIBANCO S.A."], "indicadores": ["IND1A", "IND1B", "IND1C", "IND1D", "IND1E", "IND2A", "IND2B", "IND2C", "IND2D", "IND2E", "IND3A", "IND3B", "IND3C", "IND3D", "IND3E", "IND4A", "IND4B", "IND4C", "IND4D", "IND4E"], "indicador_nomes": {"IND1A": "Custos Adm. das Receitas", "IND1B": "Spread de Captação", "IND1C": "Custo Médio de Captação", "IND1D": "Custos Adm. / Receita Op.", "IND1E": "Margem Bruta", "IND2A": "Inadimplência", "IND2B": "Índice de Capitalização ⭐", "IND2C": "Estrutura de Aplicações", "IND2D": "Recuperação com Tarifas", "IND2E": "Remuneração de Liquidez", "IND3A": "Alavancagem Financeira", "IND3B": "Intermediação de Recursos", "IND3C": "Margem de Liquidez", "IND3D": "Margem TVM", "IND3E": "Spread de Liquidez", "IND4A": "Margem Operacional", "IND4B": "Produtividade do Ativo", "IND4C": "ROE ⭐", "IND4D": "ROA", "IND4E": "Yield de Ativo"}, "indicador_grupos": {"IND1A": "CUSTOS", "IND1B": "CUSTOS", "IND1C": "CUSTOS", "IND1D": "CUSTOS", "IND1E": "CUSTOS", "IND2A": "GESTÃO", "IND2B": "GESTÃO", "IND2C": "GESTÃO", "IND2D": "GESTÃO", "IND2E": "GESTÃO", "IND3A": "LIQUIDEZ", "IND3B": "LIQUIDEZ", "IND3C": "LIQUIDEZ", "IND3D": "LIQUIDEZ", "IND3E": "LIQUIDEZ", "IND4A": "RENTABILIDADE", "IND4B": "RENTABILIDADE", "IND4C": "RENTABILIDADE", "IND4D": "RENTABILIDADE", "IND4E": "RENTABILIDADE"}, "indicador_direction": {"IND1A": "lower_is_better", "IND1B": "lower_is_better", "IND1C": "lower_is_better", "IND1D": "lower_is_better", "IND1E": "higher_is_better", "IND2A": "lower_is_better", "IND2B": "higher_is_better", "IND2C": "higher_is_better", "IND2D": "higher_is_better", "IND2E": "higher_is_better", "IND3A": "higher_is_better", "IND3B": "higher_is_better", "IND3C": "higher_is_better", "IND3D": "higher_is_better", "IND3E": "higher_is_better", "IND4A": "higher_is_better", "IND4B": "higher_is_better", "IND4C": "higher_is_better", "IND4D": "higher_is_better", "IND4E": "higher_is_better"}, "indicador_pesos": {"IND1A": 0.15, "IND1B": 0.25, "IND1C": 0.1, "IND1D": 0.2, "IND1E": 0.3, "IND2A": 0.25, "IND2B": 0.35, "IND2C": 0.2, "IND2D": 0.05, "IND2E": 0.15, "IND3A": 0.2, "IND3B": 0.3, "IND3C": 0.25, "IND3D": 0.1, "IND3E": 0.15, "IND4A": 0.2, "IND4B": 0.25, "IND4C": 0.35, "IND4D": 0.05, "IND4E": 0.15}, "grupo_pesos": {"GESTÃO": 0.4, "CUSTOS": 0.3, "LIQUIDEZ": 0.2, "RENTABILIDADE": 0.1}, "grupo_pesos_raw": {"GESTÃO": 1.0, "CUSTOS": 0.75, "LIQUIDEZ": 0.5, "RENTABILIDADE": 0.25}, "meses": ["202302", "202303", "202304", "202305", "202306", "202307", "202308", "202309", "202310", "202311", "202312", "202401", "202402", "202403", "202404", "202405", "202406", "202407", "202408", "202409", "202410", "202411", "202412", "202501", "202502", "202503", "202504", "202505", "202506", "202507", "202508", "202509", "202510", "202511", "202512", "202601", "202602", "202603"], "anos": ["2023", "2024", "2025", "2026"], "medias": {"IND1A": {"BCO BRADESCO S.A.": 0.014574578947368421, "BCO DO BRASIL S.A.": 0.010073657894736842, "BCO SANTANDER (BRASIL) S.A.": 0.015336263157894737, "CAIXA ECONOMICA FEDERAL": 0.01022492105263158, "ITAÚ UNIBANCO S.A.": 0.008488526315789474, "MÉDIA SEGMENTO": 0.011739684210526315}, "IND1B": {"BCO BRADESCO S.A.": 0.9130195263157894, "BCO DO BRASIL S.A.": 0.8114761315789474, "BCO SANTANDER (BRASIL) S.A.": 0.9650117631578947, "CAIXA ECONOMICA FEDERAL": 0.7976275789473685, "ITAÚ UNIBANCO S.A.": 0.8979822105263158, "MÉDIA SEGMENTO": 0.8770234473684211}, "IND1C": {"BCO BRADESCO S.A.": 0.06379086842105264, "BCO DO BRASIL S.A.": 0.03964978947368421, "BCO SANTANDER (BRASIL) S.A.": 0.08482818421052632, "CAIXA ECONOMICA FEDERAL": 0.029252105263157895, "ITAÚ UNIBANCO S.A.": 0.055564236842105263, "MÉDIA SEGMENTO": 0.05461702631578948}, "IND1D": {"BCO BRADESCO S.A.": 0.14683986842105262, "BCO DO BRASIL S.A.": 0.14675768421052632, "BCO SANTANDER (BRASIL) S.A.": 0.11320652631578948, "CAIXA ECONOMICA FEDERAL": 0.22118073684210526, "ITAÚ UNIBANCO S.A.": 0.09235876315789474, "MÉDIA SEGMENTO": 0.14406876315789474}, "IND1E": {"BCO BRADESCO S.A.": 0.8545686052631579, "BCO DO BRASIL S.A.": 0.8163034210526315, "BCO SANTANDER (BRASIL) S.A.": 0.8844206315789473, "CAIXA ECONOMICA FEDERAL": 0.7589446578947369, "ITAÚ UNIBANCO S.A.": 0.8538467631578948, "MÉDIA SEGMENTO": 0.8336168421052632}, "IND2A": {"BCO BRADESCO S.A.": 0.1419088, "BCO DO BRASIL S.A.": 0.13145113333333333, "BCO SANTANDER (BRASIL) S.A.": 0.15920046666666668, "CAIXA ECONOMICA FEDERAL": 0.06605726666666667, "ITAÚ UNIBANCO S.A.": 0.08207713333333333, "MÉDIA SEGMENTO": 0.116139}, "IND2B": {"BCO BRADESCO S.A.": 0.09915423684210527, "BCO DO BRASIL S.A.": 0.07655907894736842, "BCO SANTANDER (BRASIL) S.A.": 0.07853463157894737, "CAIXA ECONOMICA FEDERAL": 0.05133678947368421, "ITAÚ UNIBANCO S.A.": 0.07751642105263158, "MÉDIA SEGMENTO": 0.07662013157894737}, "IND2C": {"BCO BRADESCO S.A.": 0.6252123684210527, "BCO DO BRASIL S.A.": 0.5473088947368421, "BCO SANTANDER (BRASIL) S.A.": 0.6626308157894737, "CAIXA ECONOMICA FEDERAL": 0.37425678947368424, "ITAÚ UNIBANCO S.A.": 0.7087558157894737, "MÉDIA SEGMENTO": 0.5836328947368421}, "IND2D": {"BCO BRADESCO S.A.": 0.3654268947368421, "BCO DO BRASIL S.A.": 0.3409454736842105, "BCO SANTANDER (BRASIL) S.A.": 0.4907082894736842, "CAIXA ECONOMICA FEDERAL": 0.3697248684210526, "ITAÚ UNIBANCO S.A.": 0.3109788157894737, "MÉDIA SEGMENTO": 0.3755568157894737}, "IND2E": {"BCO BRADESCO S.A.": 0.0823301052631579, "BCO DO BRASIL S.A.": 0.04772634210526316, "BCO SANTANDER (BRASIL) S.A.": 0.11985302631578948, "CAIXA ECONOMICA FEDERAL": 0.0374031052631579, "ITAÚ UNIBANCO S.A.": 0.06711284210526315, "MÉDIA SEGMENTO": 0.07088507894736842}, "IND3A": {"BCO BRADESCO S.A.": 9.097490210526315, "BCO DO BRASIL S.A.": 12.067897657894736, "BCO SANTANDER (BRASIL) S.A.": 11.757319210526315, "CAIXA ECONOMICA FEDERAL": 18.484448368421052, "ITAÚ UNIBANCO S.A.": 11.928374394736842, "MÉDIA SEGMENTO": 12.66710605263158}, "IND3B": {"BCO BRADESCO S.A.": 0.9628741842105263, "BCO DO BRASIL S.A.": 1.0355621052631578, "BCO SANTANDER (BRASIL) S.A.": 0.8719882368421052, "CAIXA ECONOMICA FEDERAL": 1.0786722105263158, "ITAÚ UNIBANCO S.A.": 0.9798026315789473, "MÉDIA SEGMENTO": 0.9857798947368421}, "IND3C": {"BCO BRADESCO S.A.": 1.0086543421052632, "BCO DO BRASIL S.A.": 0.8717639736842105, "BCO SANTANDER (BRASIL) S.A.": 0.9722022368421053, "CAIXA ECONOMICA FEDERAL": 1.1943725789473685, "ITAÚ UNIBANCO S.A.": 1.1141757105263157, "MÉDIA SEGMENTO": 1.0322337631578948}, "IND3D": {"BCO BRADESCO S.A.": 1.9899137894736842, "BCO DO BRASIL S.A.": 1.3403368947368421, "BCO SANTANDER (BRASIL) S.A.": 2.6519322631578945, "CAIXA ECONOMICA FEDERAL": 2.1012540789473686, "ITAÚ UNIBANCO S.A.": 2.073034, "MÉDIA SEGMENTO": 2.0312940789473686}, "IND3E": {"BCO BRADESCO S.A.": 1.9766826842105263, "BCO DO BRASIL S.A.": 1.0795348157894737, "BCO SANTANDER (BRASIL) S.A.": 2.782742789473684, "CAIXA ECONOMICA FEDERAL": 0.797980447368421, "ITAÚ UNIBANCO S.A.": 1.7320755, "MÉDIA SEGMENTO": 1.6738033157894736}, "IND4A": {"BCO BRADESCO S.A.": 0.028455342105263157, "BCO DO BRASIL S.A.": 0.066143, "BCO SANTANDER (BRASIL) S.A.": 0.022101236842105264, "CAIXA ECONOMICA FEDERAL": 0.03437171052631579, "ITAÚ UNIBANCO S.A.": 0.08087155263157894, "MÉDIA SEGMENTO": 0.04638857894736842}, "IND4B": {"BCO BRADESCO S.A.": 0.0955692894736842, "BCO DO BRASIL S.A.": 0.07709392105263158, "BCO SANTANDER (BRASIL) S.A.": 0.14286465789473685, "CAIXA ECONOMICA FEDERAL": 0.04431771052631579, "ITAÚ UNIBANCO S.A.": 0.10553981578947368, "MÉDIA SEGMENTO": 0.09307710526315789}, "IND4C": {"BCO BRADESCO S.A.": 0.03513036842105263, "BCO DO BRASIL S.A.": 0.04724068421052632, "BCO SANTANDER (BRASIL) S.A.": 0.043865552631578944, "CAIXA ECONOMICA FEDERAL": 0.03494202631578947, "ITAÚ UNIBANCO S.A.": 0.05599136842105263, "MÉDIA SEGMENTO": 0.04343410526315789}, "IND4D": {"BCO BRADESCO S.A.": 0.0034698947368421054, "BCO DO BRASIL S.A.": 0.0036398684210526317, "BCO SANTANDER (BRASIL) S.A.": 0.0034316052631578947, "CAIXA ECONOMICA FEDERAL": 0.0017980526315789474, "ITAÚ UNIBANCO S.A.": 0.004341842105263158, "MÉDIA SEGMENTO": 0.0033362894736842104}, "IND4E": {"BCO BRADESCO S.A.": 0.0730862105263158, "BCO DO BRASIL S.A.": 0.047420526315789475, "BCO SANTANDER (BRASIL) S.A.": 0.10117771052631579, "CAIXA ECONOMICA FEDERAL": 0.034173263157894734, "ITAÚ UNIBANCO S.A.": 0.06222707894736842, "MÉDIA SEGMENTO": 0.06361689473684211}}, "medias_por_ano": {"2023": {"IND1A": {"BCO BRADESCO S.A.": 0.020112454545454544, "BCO DO BRASIL S.A.": 0.012923454545454545, "BCO SANTANDER (BRASIL) S.A.": 0.023457727272727272, "CAIXA ECONOMICA FEDERAL": 0.013919454545454546, "ITAÚ UNIBANCO S.A.": 0.010873818181818182, "MÉDIA SEGMENTO": 0.016257545454545455}, "IND1B": {"BCO BRADESCO S.A.": 0.8986823636363637, "BCO DO BRASIL S.A.": 0.805595, "BCO SANTANDER (BRASIL) S.A.": 0.9555509090909091, "CAIXA ECONOMICA FEDERAL": 0.7890373636363637, "ITAÚ UNIBANCO S.A.": 0.8588881818181818, "MÉDIA SEGMENTO": 0.8615507272727273}, "IND1C": {"BCO BRADESCO S.A.": 0.069397, "BCO DO BRASIL S.A.": 0.03989327272727273, "BCO SANTANDER (BRASIL) S.A.": 0.07503090909090909, "CAIXA ECONOMICA FEDERAL": 0.03418618181818182, "ITAÚ UNIBANCO S.A.": 0.04403418181818182, "MÉDIA SEGMENTO": 0.05250827272727273}, "IND1D": {"BCO BRADESCO S.A.": 0.19548881818181818, "BCO DO BRASIL S.A.": 0.19561272727272727, "BCO SANTANDER (BRASIL) S.A.": 0.18115172727272727, "CAIXA ECONOMICA FEDERAL": 0.2674751818181818, "ITAÚ UNIBANCO S.A.": 0.12539163636363637, "MÉDIA SEGMENTO": 0.19302390909090908}, "IND1E": {"BCO BRADESCO S.A.": 0.8155378181818181, "BCO DO BRASIL S.A.": 0.7327360909090909, "BCO SANTANDER (BRASIL) S.A.": 0.837436, "CAIXA ECONOMICA FEDERAL": 0.7236544545454545, "ITAÚ UNIBANCO S.A.": 0.8042997272727272, "MÉDIA SEGMENTO": 0.7827328181818182}, "IND2A": {"BCO BRADESCO S.A.": null, "BCO DO BRASIL S.A.": null, "BCO SANTANDER (BRASIL) S.A.": null, "CAIXA ECONOMICA FEDERAL": null, "ITAÚ UNIBANCO S.A.": null, "MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 0.10287127272727273, "BCO DO BRASIL S.A.": 0.077971, "BCO SANTANDER (BRASIL) S.A.": 0.0813339090909091, "CAIXA ECONOMICA FEDERAL": 0.05172927272727273, "ITAÚ UNIBANCO S.A.": 0.07679290909090909, "MÉDIA SEGMENTO": 0.07813954545454546}, "IND2C": {"BCO BRADESCO S.A.": 0.6754115454545454, "BCO DO BRASIL S.A.": 0.5699462727272727, "BCO SANTANDER (BRASIL) S.A.": 0.6479336363636363, "CAIXA ECONOMICA FEDERAL": 0.36567272727272726, "ITAÚ UNIBANCO S.A.": 0.7407177272727272, "MÉDIA SEGMENTO": 0.5999363636363636}, "IND2D": {"BCO BRADESCO S.A.": 0.25525681818181817, "BCO DO BRASIL S.A.": 0.29036845454545457, "BCO SANTANDER (BRASIL) S.A.": 0.2961722727272727, "CAIXA ECONOMICA FEDERAL": 0.30818636363636365, "ITAÚ UNIBANCO S.A.": 0.2977127272727273, "MÉDIA SEGMENTO": 0.28953927272727276}, "IND2E": {"BCO BRADESCO S.A.": 0.08267318181818181, "BCO DO BRASIL S.A.": 0.04623209090909091, "BCO SANTANDER (BRASIL) S.A.": 0.10564445454545454, "CAIXA ECONOMICA FEDERAL": 0.04555063636363636, "ITAÚ UNIBANCO S.A.": 0.04853654545454546, "MÉDIA SEGMENTO": 0.06572736363636364}, "IND3A": {"BCO BRADESCO S.A.": 8.72238890909091, "BCO DO BRASIL S.A.": 11.828771272727273, "BCO SANTANDER (BRASIL) S.A.": 11.302510181818182, "CAIXA ECONOMICA FEDERAL": 18.336836545454545, "ITAÚ UNIBANCO S.A.": 12.030971, "MÉDIA SEGMENTO": 12.444295636363636}, "IND3B": {"BCO BRADESCO S.A.": 0.9814614545454545, "BCO DO BRASIL S.A.": 1.0357907272727271, "BCO SANTANDER (BRASIL) S.A.": 0.8500592727272728, "CAIXA ECONOMICA FEDERAL": 1.1021264545454545, "ITAÚ UNIBANCO S.A.": 0.970461, "MÉDIA SEGMENTO": 0.9879797272727273}, "IND3C": {"BCO BRADESCO S.A.": 1.0932793636363636, "BCO DO BRASIL S.A.": 0.8930135454545455, "BCO SANTANDER (BRASIL) S.A.": 0.9339073636363636, "CAIXA ECONOMICA FEDERAL": 1.1137444545454545, "ITAÚ UNIBANCO S.A.": 1.159774909090909, "MÉDIA SEGMENTO": 1.0387439090909092}, "IND3D": {"BCO BRADESCO S.A.": 2.2259041818181817, "BCO DO BRASIL S.A.": 1.3354962727272728, "BCO SANTANDER (BRASIL) S.A.": 2.630410090909091, "CAIXA ECONOMICA FEDERAL": 1.5692506363636365, "ITAÚ UNIBANCO S.A.": 2.223988818181818, "MÉDIA SEGMENTO": 1.99701}, "IND3E": {"BCO BRADESCO S.A.": 1.8652495454545455, "BCO DO BRASIL S.A.": 0.9591617272727273, "BCO SANTANDER (BRASIL) S.A.": 2.094863909090909, "CAIXA ECONOMICA FEDERAL": 0.8923736363636363, "ITAÚ UNIBANCO S.A.": 1.2309428181818183, "MÉDIA SEGMENTO": 1.4085185454545455}, "IND4A": {"BCO BRADESCO S.A.": 0.020713636363636365, "BCO DO BRASIL S.A.": 0.10559227272727273, "BCO SANTANDER (BRASIL) S.A.": 0.008036272727272727, "CAIXA ECONOMICA FEDERAL": 0.019433363636363638, "ITAÚ UNIBANCO S.A.": 0.09931709090909091, "MÉDIA SEGMENTO": 0.05061854545454545}, "IND4B": {"BCO BRADESCO S.A.": 0.09878827272727272, "BCO DO BRASIL S.A.": 0.0647540909090909, "BCO SANTANDER (BRASIL) S.A.": 0.12930672727272727, "CAIXA ECONOMICA FEDERAL": 0.050775181818181817, "ITAÚ UNIBANCO S.A.": 0.08488854545454545, "MÉDIA SEGMENTO": 0.08570272727272728}, "IND4C": {"BCO BRADESCO S.A.": 0.032755, "BCO DO BRASIL S.A.": 0.06285081818181817, "BCO SANTANDER (BRASIL) S.A.": 0.036777727272727274, "CAIXA ECONOMICA FEDERAL": 0.03408636363636364, "ITAÚ UNIBANCO S.A.": 0.06067845454545455, "MÉDIA SEGMENTO": 0.04542981818181818}, "IND4D": {"BCO BRADESCO S.A.": 0.003366909090909091, "BCO DO BRASIL S.A.": 0.004913909090909091, "BCO SANTANDER (BRASIL) S.A.": 0.002990181818181818, "CAIXA ECONOMICA FEDERAL": 0.0017678181818181818, "ITAÚ UNIBANCO S.A.": 0.004658272727272727, "MÉDIA SEGMENTO": 0.0035394545454545453}, "IND4E": {"BCO BRADESCO S.A.": 0.07913954545454545, "BCO DO BRASIL S.A.": 0.048060818181818184, "BCO SANTANDER (BRASIL) S.A.": 0.09254409090909091, "CAIXA ECONOMICA FEDERAL": 0.03958436363636363, "ITAÚ UNIBANCO S.A.": 0.05299081818181818, "MÉDIA SEGMENTO": 0.06246381818181818}}, "2024": {"IND1A": {"BCO BRADESCO S.A.": 0.017932083333333335, "BCO DO BRASIL S.A.": 0.01318475, "BCO SANTANDER (BRASIL) S.A.": 0.018727666666666667, "CAIXA ECONOMICA FEDERAL": 0.012324083333333333, "ITAÚ UNIBANCO S.A.": 0.01017175, "MÉDIA SEGMENTO": 0.014468166666666667}, "IND1B": {"BCO BRADESCO S.A.": 0.9346051666666667, "BCO DO BRASIL S.A.": 0.7909146666666667, "BCO SANTANDER (BRASIL) S.A.": 0.9826819999999999, "CAIXA ECONOMICA FEDERAL": 0.7838696666666667, "ITAÚ UNIBANCO S.A.": 0.891375, "MÉDIA SEGMENTO": 0.87668925}, "IND1C": {"BCO BRADESCO S.A.": 0.06304191666666667, "BCO DO BRASIL S.A.": 0.03634108333333333, "BCO SANTANDER (BRASIL) S.A.": 0.10891691666666667, "CAIXA ECONOMICA FEDERAL": 0.0271835, "ITAÚ UNIBANCO S.A.": 0.04350908333333333, "MÉDIA SEGMENTO": 0.0557985}, "IND1D": {"BCO BRADESCO S.A.": 0.19111175, "BCO DO BRASIL S.A.": 0.21683733333333333, "BCO SANTANDER (BRASIL) S.A.": 0.1320845, "CAIXA ECONOMICA FEDERAL": 0.28083375, "ITAÚ UNIBANCO S.A.": 0.12488824999999999, "MÉDIA SEGMENTO": 0.18915125}, "IND1E": {"BCO BRADESCO S.A.": 0.816893, "BCO DO BRASIL S.A.": 0.7281466666666667, "BCO SANTANDER (BRASIL) S.A.": 0.8859064166666667, "CAIXA ECONOMICA FEDERAL": 0.7058125, "ITAÚ UNIBANCO S.A.": 0.8328926666666666, "MÉDIA SEGMENTO": 0.7939301666666667}, "IND2A": {"BCO BRADESCO S.A.": null, "BCO DO BRASIL S.A.": null, "BCO SANTANDER (BRASIL) S.A.": null, "CAIXA ECONOMICA FEDERAL": null, "ITAÚ UNIBANCO S.A.": null, "MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 0.09848308333333333, "BCO DO BRASIL S.A.": 0.076568, "BCO SANTANDER (BRASIL) S.A.": 0.07485891666666666, "CAIXA ECONOMICA FEDERAL": 0.051498416666666665, "ITAÚ UNIBANCO S.A.": 0.07503158333333333, "MÉDIA SEGMENTO": 0.07528791666666666}, "IND2C": {"BCO BRADESCO S.A.": 0.6743081666666667, "BCO DO BRASIL S.A.": 0.5720749166666667, "BCO SANTANDER (BRASIL) S.A.": 0.6754390833333334, "CAIXA ECONOMICA FEDERAL": 0.3755415833333333, "ITAÚ UNIBANCO S.A.": 0.7601625, "MÉDIA SEGMENTO": 0.6115054166666667}, "IND2D": {"BCO BRADESCO S.A.": 0.2686104166666667, "BCO DO BRASIL S.A.": 0.2394365, "BCO SANTANDER (BRASIL) S.A.": 0.32090383333333333, "CAIXA ECONOMICA FEDERAL": 0.31117458333333337, "ITAÚ UNIBANCO S.A.": 0.26360175, "MÉDIA SEGMENTO": 0.28074525}, "IND2E": {"BCO BRADESCO S.A.": 0.07449041666666667, "BCO DO BRASIL S.A.": 0.04051266666666667, "BCO SANTANDER (BRASIL) S.A.": 0.15708725, "CAIXA ECONOMICA FEDERAL": 0.034222416666666665, "ITAÚ UNIBANCO S.A.": 0.04625791666666667, "MÉDIA SEGMENTO": 0.07051416666666667}, "IND3A": {"BCO BRADESCO S.A.": 9.15740225, "BCO DO BRASIL S.A.": 12.062576333333332, "BCO SANTANDER (BRASIL) S.A.": 12.378970416666666, "CAIXA ECONOMICA FEDERAL": 18.419948583333333, "ITAÚ UNIBANCO S.A.": 12.342284416666667, "MÉDIA SEGMENTO": 12.8722365}, "IND3B": {"BCO BRADESCO S.A.": 0.9684789166666666, "BCO DO BRASIL S.A.": 1.0479135833333333, "BCO SANTANDER (BRASIL) S.A.": 0.8621519166666667, "CAIXA ECONOMICA FEDERAL": 1.09569825, "ITAÚ UNIBANCO S.A.": 0.9678770833333333, "MÉDIA SEGMENTO": 0.988424}, "IND3C": {"BCO BRADESCO S.A.": 1.0767969166666667, "BCO DO BRASIL S.A.": 0.90442525, "BCO SANTANDER (BRASIL) S.A.": 0.9650216666666667, "CAIXA ECONOMICA FEDERAL": 1.1784719166666666, "ITAÚ UNIBANCO S.A.": 1.174784, "MÉDIA SEGMENTO": 1.0598998333333334}, "IND3D": {"BCO BRADESCO S.A.": 2.0704295, "BCO DO BRASIL S.A.": 1.3690013333333333, "BCO SANTANDER (BRASIL) S.A.": 2.638993833333333, "CAIXA ECONOMICA FEDERAL": 2.0364270833333333, "ITAÚ UNIBANCO S.A.": 2.198251, "MÉDIA SEGMENTO": 2.0626203333333333}, "IND3E": {"BCO BRADESCO S.A.": 2.0942196666666666, "BCO DO BRASIL S.A.": 1.0651293333333334, "BCO SANTANDER (BRASIL) S.A.": 3.7346416666666666, "CAIXA ECONOMICA FEDERAL": 0.8460173333333333, "ITAÚ UNIBANCO S.A.": 1.34870875, "MÉDIA SEGMENTO": 1.8177431666666666}, "IND4A": {"BCO BRADESCO S.A.": 0.03308175, "BCO DO BRASIL S.A.": 0.09448633333333334, "BCO SANTANDER (BRASIL) S.A.": 0.026201416666666668, "CAIXA ECONOMICA FEDERAL": 0.028695083333333333, "ITAÚ UNIBANCO S.A.": 0.08987633333333334, "MÉDIA SEGMENTO": 0.054468166666666665}, "IND4B": {"BCO BRADESCO S.A.": 0.0912045, "BCO DO BRASIL S.A.": 0.060707333333333335, "BCO SANTANDER (BRASIL) S.A.": 0.16088741666666667, "CAIXA ECONOMICA FEDERAL": 0.04237691666666667, "ITAÚ UNIBANCO S.A.": 0.081968, "MÉDIA SEGMENTO": 0.08742883333333333}, "IND4C": {"BCO BRADESCO S.A.": 0.03449783333333333, "BCO DO BRASIL S.A.": 0.058542583333333335, "BCO SANTANDER (BRASIL) S.A.": 0.04524175, "CAIXA ECONOMICA FEDERAL": 0.0320935, "ITAÚ UNIBANCO S.A.": 0.051984916666666665, "MÉDIA SEGMENTO": 0.04447225}, "IND4D": {"BCO BRADESCO S.A.": 0.0033695833333333334, "BCO DO BRASIL S.A.": 0.004492583333333334, "BCO SANTANDER (BRASIL) S.A.": 0.00336375, "CAIXA ECONOMICA FEDERAL": 0.0016599166666666667, "ITAÚ UNIBANCO S.A.": 0.0039040833333333336, "MÉDIA SEGMENTO": 0.003358083333333333}, "IND4E": {"BCO BRADESCO S.A.": 0.0700835, "BCO DO BRASIL S.A.": 0.04389775, "BCO SANTANDER (BRASIL) S.A.": 0.12883025, "CAIXA ECONOMICA FEDERAL": 0.03197241666666667, "ITAÚ UNIBANCO S.A.": 0.050351, "MÉDIA SEGMENTO": 0.06502691666666667}}, "2025": {"IND1A": {"BCO BRADESCO S.A.": 0.008671666666666668, "BCO DO BRASIL S.A.": 0.006018, "BCO SANTANDER (BRASIL) S.A.": 0.007346083333333333, "CAIXA ECONOMICA FEDERAL": 0.006413833333333334, "ITAÚ UNIBANCO S.A.": 0.005877583333333334, "MÉDIA SEGMENTO": 0.006865416666666667}, "IND1B": {"BCO BRADESCO S.A.": 0.9000606666666666, "BCO DO BRASIL S.A.": 0.83426025, "BCO SANTANDER (BRASIL) S.A.": 0.9553375833333333, "CAIXA ECONOMICA FEDERAL": 0.8165676666666667, "ITAÚ UNIBANCO S.A.": 0.9304019166666667, "MÉDIA SEGMENTO": 0.8873256666666667}, "IND1C": {"BCO BRADESCO S.A.": 0.06393425, "BCO DO BRASIL S.A.": 0.045788666666666665, "BCO SANTANDER (BRASIL) S.A.": 0.07922141666666667, "CAIXA ECONOMICA FEDERAL": 0.029762833333333332, "ITAÚ UNIBANCO S.A.": 0.08316325, "MÉDIA SEGMENTO": 0.060374083333333335}, "IND1D": {"BCO BRADESCO S.A.": 0.07946541666666666, "BCO DO BRASIL S.A.": 0.059768, "BCO SANTANDER (BRASIL) S.A.": 0.048008999999999996, "CAIXA ECONOMICA FEDERAL": 0.14132683333333335, "ITAÚ UNIBANCO S.A.": 0.03778391666666667, "MÉDIA SEGMENTO": 0.07327075}, "IND1E": {"BCO BRADESCO S.A.": 0.9129489166666667, "BCO DO BRASIL S.A.": 0.94172625, "BCO SANTANDER (BRASIL) S.A.": 0.9258155, "CAIXA ECONOMICA FEDERAL": 0.817487, "ITAÚ UNIBANCO S.A.": 0.920413, "MÉDIA SEGMENTO": 0.90367825}, "IND2A": {"BCO BRADESCO S.A.": 0.14079816666666667, "BCO DO BRASIL S.A.": 0.13131, "BCO SANTANDER (BRASIL) S.A.": 0.15544308333333334, "CAIXA ECONOMICA FEDERAL": 0.06329066666666666, "ITAÚ UNIBANCO S.A.": 0.08419125, "MÉDIA SEGMENTO": 0.11500675}, "IND2B": {"BCO BRADESCO S.A.": 0.09810233333333333, "BCO DO BRASIL S.A.": 0.07523891666666667, "BCO SANTANDER (BRASIL) S.A.": 0.079112, "CAIXA ECONOMICA FEDERAL": 0.05106325, "ITAÚ UNIBANCO S.A.": 0.08130333333333334, "MÉDIA SEGMENTO": 0.07696391666666666}, "IND2C": {"BCO BRADESCO S.A.": 0.5458880833333334, "BCO DO BRASIL S.A.": 0.5082495833333334, "BCO SANTANDER (BRASIL) S.A.": 0.6606601666666667, "CAIXA ECONOMICA FEDERAL": 0.38014583333333335, "ITAÚ UNIBANCO S.A.": 0.643954, "MÉDIA SEGMENTO": 0.5477793333333334}, "IND2D": {"BCO BRADESCO S.A.": 0.5245493333333333, "BCO DO BRASIL S.A.": 0.45817708333333335, "BCO SANTANDER (BRASIL) S.A.": 0.76216, "CAIXA ECONOMICA FEDERAL": 0.4671595, "ITAÚ UNIBANCO S.A.": 0.37197433333333335, "MÉDIA SEGMENTO": 0.5168040833333334}, "IND2E": {"BCO BRADESCO S.A.": 0.0935835, "BCO DO BRASIL S.A.": 0.05938683333333333, "BCO SANTANDER (BRASIL) S.A.": 0.10996008333333333, "CAIXA ECONOMICA FEDERAL": 0.03678833333333333, "ITAÚ UNIBANCO S.A.": 0.1108115, "MÉDIA SEGMENTO": 0.08210608333333333}, "IND3A": {"BCO BRADESCO S.A.": 9.19979475, "BCO DO BRASIL S.A.": 12.2958595, "BCO SANTANDER (BRASIL) S.A.": 11.641997833333333, "CAIXA ECONOMICA FEDERAL": 18.58785625, "ITAÚ UNIBANCO S.A.": 11.317411916666666, "MÉDIA SEGMENTO": 12.608584083333334}, "IND3B": {"BCO BRADESCO S.A.": 0.9434130833333333, "BCO DO BRASIL S.A.": 1.0263804166666666, "BCO SANTANDER (BRASIL) S.A.": 0.8922959166666666, "CAIXA ECONOMICA FEDERAL": 1.0485574166666667, "ITAÚ UNIBANCO S.A.": 0.9959835833333334, "MÉDIA SEGMENTO": 0.9813261666666666}, "IND3C": {"BCO BRADESCO S.A.": 0.8876150833333333, "BCO DO BRASIL S.A.": 0.8345609166666667, "BCO SANTANDER (BRASIL) S.A.": 0.9986459166666667, "CAIXA ECONOMICA FEDERAL": 1.2560064166666667, "ITAÚ UNIBANCO S.A.": 1.0350573333333333, "MÉDIA SEGMENTO": 1.0023771666666665}, "IND3D": {"BCO BRADESCO S.A.": 1.7346591666666666, "BCO DO BRASIL S.A.": 1.32657625, "BCO SANTANDER (BRASIL) S.A.": 2.63571675, "CAIXA ECONOMICA FEDERAL": 2.471311, "ITAÚ UNIBANCO S.A.": 1.87622, "MÉDIA SEGMENTO": 2.0088965}, "IND3E": {"BCO BRADESCO S.A.": 1.8931378333333333, "BCO DO BRASIL S.A.": 1.1688705833333333, "BCO SANTANDER (BRASIL) S.A.": 2.549613, "CAIXA ECONOMICA FEDERAL": 0.6781488333333333, "ITAÚ UNIBANCO S.A.": 2.57745525, "MÉDIA SEGMENTO": 1.77344525}, "IND4A": {"BCO BRADESCO S.A.": 0.029724416666666666, "BCO DO BRASIL S.A.": 0.017694166666666667, "BCO SANTANDER (BRASIL) S.A.": 0.02873625, "CAIXA ECONOMICA FEDERAL": 0.05778966666666667, "ITAÚ UNIBANCO S.A.": 0.052659333333333336, "MÉDIA SEGMENTO": 0.03732075}, "IND4B": {"BCO BRADESCO S.A.": 0.10329150000000001, "BCO DO BRASIL S.A.": 0.10081825, "BCO SANTANDER (BRASIL) S.A.": 0.15303658333333334, "CAIXA ECONOMICA FEDERAL": 0.044781166666666664, "ITAÚ UNIBANCO S.A.": 0.16048508333333333, "MÉDIA SEGMENTO": 0.1124825}, "IND4C": {"BCO BRADESCO S.A.": 0.041937916666666665, "BCO DO BRASIL S.A.": 0.030755, "BCO SANTANDER (BRASIL) S.A.": 0.052726583333333334, "CAIXA ECONOMICA FEDERAL": 0.04291233333333333, "ITAÚ UNIBANCO S.A.": 0.06012, "MÉDIA SEGMENTO": 0.04569033333333333}, "IND4D": {"BCO BRADESCO S.A.": 0.00409275, "BCO DO BRASIL S.A.": 0.0023249166666666665, "BCO SANTANDER (BRASIL) S.A.": 0.0041786666666666665, "CAIXA ECONOMICA FEDERAL": 0.002193333333333333, "ITAÚ UNIBANCO S.A.": 0.00485775, "MÉDIA SEGMENTO": 0.003529416666666667}, "IND4E": {"BCO BRADESCO S.A.": 0.07582816666666667, "BCO DO BRASIL S.A.": 0.05398883333333333, "BCO SANTANDER (BRASIL) S.A.": 0.09328816666666667, "CAIXA ECONOMICA FEDERAL": 0.034765333333333336, "ITAÚ UNIBANCO S.A.": 0.08844058333333334, "MÉDIA SEGMENTO": 0.06926225}}, "2026": {"IND1A": {"BCO BRADESCO S.A.": 0.004450666666666667, "BCO DO BRASIL S.A.": 0.0034026666666666667, "BCO SANTANDER (BRASIL) S.A.": 0.003952666666666667, "CAIXA ECONOMICA FEDERAL": 0.003526, "ITAÚ UNIBANCO S.A.": 0.0034533333333333334, "MÉDIA SEGMENTO": 0.0037573333333333334}, "IND1B": {"BCO BRADESCO S.A.": 0.931082, "BCO DO BRASIL S.A.": 0.8241496666666667, "BCO SANTANDER (BRASIL) S.A.": 0.9677173333333333, "CAIXA ECONOMICA FEDERAL": 0.8083963333333334, "ITAÚ UNIBANCO S.A.": 0.938077, "MÉDIA SEGMENTO": 0.8938846666666667}, "IND1C": {"BCO BRADESCO S.A.": 0.045657333333333334, "BCO DO BRASIL S.A.": 0.027436333333333333, "BCO SANTANDER (BRASIL) S.A.": 0.046823666666666666, "CAIXA ECONOMICA FEDERAL": 0.017392, "ITAÚ UNIBANCO S.A.": 0.035665666666666665, "MÉDIA SEGMENTO": 0.034595}, "IND1D": {"BCO BRADESCO S.A.": 0.06087066666666666, "BCO DO BRASIL S.A.": 0.035262666666666664, "BCO SANTANDER (BRASIL) S.A.": 0.04935233333333333, "CAIXA ECONOMICA FEDERAL": 0.132238, "ITAÚ UNIBANCO S.A.": 0.05941966666666667, "MÉDIA SEGMENTO": 0.06742866666666666}, "IND1E": {"BCO BRADESCO S.A.": 0.9148626666666667, "BCO DO BRASIL S.A.": 0.9736526666666666, "BCO SANTANDER (BRASIL) S.A.": 0.885175, "CAIXA ECONOMICA FEDERAL": 0.8667013333333333, "ITAÚ UNIBANCO S.A.": 0.8530706666666666, "MÉDIA SEGMENTO": 0.8986926666666667}, "IND2A": {"BCO BRADESCO S.A.": 0.14635133333333333, "BCO DO BRASIL S.A.": 0.13201566666666667, "BCO SANTANDER (BRASIL) S.A.": 0.17423, "CAIXA ECONOMICA FEDERAL": 0.07712366666666666, "ITAÚ UNIBANCO S.A.": 0.07362066666666667, "MÉDIA SEGMENTO": 0.120668}, "IND2B": {"BCO BRADESCO S.A.": 0.09241733333333334, "BCO DO BRASIL S.A.": 0.076627, "BCO SANTANDER (BRASIL) S.A.": 0.080664, "CAIXA ECONOMICA FEDERAL": 0.05034533333333333, "ITAÚ UNIBANCO S.A.": 0.074961, "MÉDIA SEGMENTO": 0.07500266666666666}, "IND2C": {"BCO BRADESCO S.A.": 0.5620626666666667, "BCO DO BRASIL S.A.": 0.5214783333333333, "BCO SANTANDER (BRASIL) S.A.": 0.67317, "CAIXA ECONOMICA FEDERAL": 0.37703633333333336, "ITAÚ UNIBANCO S.A.": 0.6451426666666666, "MÉDIA SEGMENTO": 0.5557776666666666}, "IND2D": {"BCO BRADESCO S.A.": 0.52016, "BCO DO BRASIL S.A.": 0.46350399999999997, "BCO SANTANDER (BRASIL) S.A.": 0.797418, "CAIXA ECONOMICA FEDERAL": 0.43982866666666665, "ITAÚ UNIBANCO S.A.": 0.3051473333333333, "MÉDIA SEGMENTO": 0.5052116666666666}, "IND2E": {"BCO BRADESCO S.A.": 0.06741733333333333, "BCO DO BRASIL S.A.": 0.035418, "BCO SANTANDER (BRASIL) S.A.": 0.062586, "CAIXA ECONOMICA FEDERAL": 0.022710666666666667, "ITAÚ UNIBANCO S.A.": 0.043851, "MÉDIA SEGMENTO": 0.04639633333333334}, "IND3A": {"BCO BRADESCO S.A.": 9.823995333333334, "BCO DO BRASIL S.A.": 12.054132333333333, "BCO SANTANDER (BRASIL) S.A.": 11.399633, "CAIXA ECONOMICA FEDERAL": 18.870059333333334, "ITAÚ UNIBANCO S.A.": 12.340396666666667, "MÉDIA SEGMENTO": 12.897643666666667}, "IND3B": {"BCO BRADESCO S.A.": 0.9501463333333333, "BCO DO BRASIL S.A.": 1.0220446666666667, "BCO SANTANDER (BRASIL) S.A.": 0.910509, "CAIXA ECONOMICA FEDERAL": 1.0450283333333332, "ITAÚ UNIBANCO S.A.": 0.9970336666666666, "MÉDIA SEGMENTO": 0.9849523333333333}, "IND3C": {"BCO BRADESCO S.A.": 0.9099493333333333, "BCO DO BRASIL S.A.": 0.8120160000000001, "BCO SANTANDER (BRASIL) S.A.": 1.0355643333333333, "CAIXA ECONOMICA FEDERAL": 1.3070763333333333, "ITAÚ UNIBANCO S.A.": 1.021019, "MÉDIA SEGMENTO": 1.0171253333333332}, "IND3D": {"BCO BRADESCO S.A.": 1.8235713333333334, "BCO DO BRASIL S.A.": 1.2984706666666666, "BCO SANTANDER (BRASIL) S.A.": 2.8474626666666665, "CAIXA ECONOMICA FEDERAL": 2.8310136666666668, "ITAÚ UNIBANCO S.A.": 1.8059209999999999, "MÉDIA SEGMENTO": 2.121287666666667}, "IND3E": {"BCO BRADESCO S.A.": 2.2493023333333335, "BCO DO BRASIL S.A.": 1.2211816666666666, "BCO SANTANDER (BRASIL) S.A.": 2.4298889999999997, "CAIXA ECONOMICA FEDERAL": 0.739051, "ITAÚ UNIBANCO S.A.": 1.72151, "MÉDIA SEGMENTO": 1.672187}, "IND4A": {"BCO BRADESCO S.A.": 0.03325966666666667, "BCO DO BRASIL S.A.": 0.0019176666666666665, "BCO SANTANDER (BRASIL) S.A.": 0.030732, "CAIXA ECONOMICA FEDERAL": 0.018180333333333333, "ITAÚ UNIBANCO S.A.": 0.09006766666666667, "MÉDIA SEGMENTO": 0.034831666666666664}, "IND4B": {"BCO BRADESCO S.A.": 0.07033666666666667, "BCO DO BRASIL S.A.": 0.092989, "BCO SANTANDER (BRASIL) S.A.": 0.07979833333333333, "CAIXA ECONOMICA FEDERAL": 0.026549666666666666, "ITAÚ UNIBANCO S.A.": 0.055767333333333335, "MÉDIA SEGMENTO": 0.065088}, "IND4C": {"BCO BRADESCO S.A.": 0.01914, "BCO DO BRASIL S.A.": 0.010738666666666667, "BCO SANTANDER (BRASIL) S.A.": 0.028905333333333335, "CAIXA ECONOMICA FEDERAL": 0.017592333333333335, "ITAÚ UNIBANCO S.A.": 0.038316666666666666, "MÉDIA SEGMENTO": 0.022939}, "IND4D": {"BCO BRADESCO S.A.": 0.0017573333333333334, "BCO DO BRASIL S.A.": 0.0008173333333333333, "BCO SANTANDER (BRASIL) S.A.": 0.0023333333333333335, "CAIXA ECONOMICA FEDERAL": 0.0008803333333333333, "ITAÚ UNIBANCO S.A.": 0.002869, "MÉDIA SEGMENTO": 0.0017316666666666667}, "IND4E": {"BCO BRADESCO S.A.": 0.05193366666666667, "BCO DO BRASIL S.A.": 0.032890666666666665, "BCO SANTANDER (BRASIL) S.A.": 0.053782333333333335, "CAIXA ECONOMICA FEDERAL": 0.020767666666666667, "ITAÚ UNIBANCO S.A.": 0.03874366666666667, "MÉDIA SEGMENTO": 0.03962333333333333}}}, "z_scores": {"IND1A": {"BCO BRADESCO S.A.": -0.9370626121765787, "BCO DO BRASIL S.A.": 0.5506483221777781, "BCO SANTANDER (BRASIL) S.A.": -1.188825732496703, "CAIXA ECONOMICA FEDERAL": 0.5006505880843535, "ITAÚ UNIBANCO S.A.": 1.074589434411149, "MÉDIA SEGMENTO": null}, "IND1B": {"BCO BRADESCO S.A.": -0.5080832976071958, "BCO DO BRASIL S.A.": 0.9251976822455185, "BCO SANTANDER (BRASIL) S.A.": -1.2419516536820578, "CAIXA ECONOMICA FEDERAL": 1.120669452091024, "ITAÚ UNIBANCO S.A.": -0.2958321830472872, "MÉDIA SEGMENTO": null}, "IND1C": {"BCO BRADESCO S.A.": -0.4248364537941321, "BCO DO BRASIL S.A.": 0.6931272108430364, "BCO SANTANDER (BRASIL) S.A.": -1.399066093877933, "CAIXA ECONOMICA FEDERAL": 1.1746397881840402, "ITAÚ UNIBANCO S.A.": -0.043864451355010915, "MÉDIA SEGMENTO": null}, "IND1D": {"BCO BRADESCO S.A.": -0.0566025795371962, "BCO DO BRASIL S.A.": -0.054923914038945996, "BCO SANTANDER (BRASIL) S.A.": 0.6303801221446635, "CAIXA ECONOMICA FEDERAL": -1.5750627573402973, "ITAÚ UNIBANCO S.A.": 1.056209128771777, "MÉDIA SEGMENTO": null}, "IND1E": {"BCO BRADESCO S.A.": 0.43440449567581196, "BCO DO BRASIL S.A.": -0.3589677396549189, "BCO SANTANDER (BRASIL) S.A.": 1.0533422934662766, "CAIXA ECONOMICA FEDERAL": -1.5482172122829998, "ITAÚ UNIBANCO S.A.": 0.41943816279583246, "MÉDIA SEGMENTO": null}, "IND2A": {"BCO BRADESCO S.A.": -0.6431803738749147, "BCO DO BRASIL S.A.": -0.38217114927259266, "BCO SANTANDER (BRASIL) S.A.": -1.074757001109972, "CAIXA ECONOMICA FEDERAL": 1.2499713712782907, "ITAÚ UNIBANCO S.A.": 0.8501371529791882, "MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 1.3281139809183393, "BCO DO BRASIL S.A.": -0.0036042267684538104, "BCO SANTANDER (BRASIL) S.A.": 0.11283131318101747, "CAIXA ECONOMICA FEDERAL": -1.4901608725830948, "ITAÚ UNIBANCO S.A.": 0.05281980525219093, "MÉDIA SEGMENTO": null}, "IND2C": {"BCO BRADESCO S.A.": 0.3170792410235825, "BCO DO BRASIL S.A.": -0.2770023365946428, "BCO SANTANDER (BRASIL) S.A.": 0.6024273672800061, "CAIXA ECONOMICA FEDERAL": -1.5966747830587193, "ITAÚ UNIBANCO S.A.": 0.9541705113497736, "MÉDIA SEGMENTO": null}, "IND2D": {"BCO BRADESCO S.A.": -0.14789956599539847, "BCO DO BRASIL S.A.": -0.5053330264868608, "BCO SANTANDER (BRASIL) S.A.": 1.681232916131201, "CAIXA ECONOMICA FEDERAL": -0.08514832276707794, "ITAÚ UNIBANCO S.A.": -0.9428520008818636, "MÉDIA SEGMENTO": null}, "IND2E": {"BCO BRADESCO S.A.": 0.3531821851788872, "BCO DO BRASIL S.A.": -0.7146561902435709, "BCO SANTANDER (BRASIL) S.A.": 1.5111029256231465, "CAIXA ECONOMICA FEDERAL": -1.0332212089750656, "ITAÚ UNIBANCO S.A.": -0.1164077115833977, "MÉDIA SEGMENTO": null}, "IND3A": {"BCO BRADESCO S.A.": -1.0270828026666534, "BCO DO BRASIL S.A.": -0.1724097473503667, "BCO SANTANDER (BRASIL) S.A.": -0.2617722456712356, "CAIXA ECONOMICA FEDERAL": 1.673819464475746, "ITAÚ UNIBANCO S.A.": -0.21255466878749155, "MÉDIA SEGMENTO": null}, "IND3B": {"BCO BRADESCO S.A.": -0.2919866085772992, "BCO DO BRASIL S.A.": 0.6345910252056078, "BCO SANTANDER (BRASIL) S.A.": -1.4505406686909856, "CAIXA ECONOMICA FEDERAL": 1.1841301886375326, "ITAÚ UNIBANCO S.A.": -0.0761939365748556, "MÉDIA SEGMENTO": null}, "IND3C": {"BCO BRADESCO S.A.": -0.18801402833364725, "BCO DO BRASIL S.A.": -1.2795295411468082, "BCO SANTANDER (BRASIL) S.A.": -0.4786702580477316, "CAIXA ECONOMICA FEDERAL": 1.2928376843445606, "ITAÚ UNIBANCO S.A.": 0.6533761431836219, "MÉDIA SEGMENTO": null}, "IND3D": {"BCO BRADESCO S.A.": -0.08867988235538338, "BCO DO BRASIL S.A.": -1.4807490896612154, "BCO SANTANDER (BRASIL) S.A.": 1.3300521251258033, "CAIXA ECONOMICA FEDERAL": 0.14992680110989734, "ITAÚ UNIBANCO S.A.": 0.08945004578089724, "MÉDIA SEGMENTO": null}, "IND3E": {"BCO BRADESCO S.A.": 0.38739280932969133, "BCO DO BRASIL S.A.": -0.7600889634687609, "BCO SANTANDER (BRASIL) S.A.": 1.41837032276606, "CAIXA ECONOMICA FEDERAL": -1.1202063055336142, "ITAÚ UNIBANCO S.A.": 0.07453213690662384, "MÉDIA SEGMENTO": null}, "IND4A": {"BCO BRADESCO S.A.": -0.6986861773390812, "BCO DO BRASIL S.A.": 0.7696411143403092, "BCO SANTANDER (BRASIL) S.A.": -0.9462448395981476, "CAIXA ECONOMICA FEDERAL": -0.468181929913431, "ITAÚ UNIBANCO S.A.": 1.3434718325103507, "MÉDIA SEGMENTO": null}, "IND4B": {"BCO BRADESCO S.A.": 0.06863958743824365, "BCO DO BRASIL S.A.": -0.4402025239323748, "BCO SANTANDER (BRASIL) S.A.": 1.3712320216977252, "CAIXA ECONOMICA FEDERAL": -1.3429134083298937, "ITAÚ UNIBANCO S.A.": 0.34324432312630043, "MÉDIA SEGMENTO": null}, "IND4C": {"BCO BRADESCO S.A.": -0.9380561313941927, "BCO DO BRASIL S.A.": 0.4300387643665599, "BCO SANTANDER (BRASIL) S.A.": 0.048752234275216404, "CAIXA ECONOMICA FEDERAL": -0.9593330227112079, "ITAÚ UNIBANCO S.A.": 1.4185981554636236, "MÉDIA SEGMENTO": null}, "IND4D": {"BCO BRADESCO S.A.": 0.14294286434807363, "BCO DO BRASIL S.A.": 0.3247457866905846, "BCO SANTANDER (BRASIL) S.A.": 0.10198865285893366, "CAIXA ECONOMICA FEDERAL": -1.6452503012224062, "ITAÚ UNIBANCO S.A.": 1.0755729973248132, "MÉDIA SEGMENTO": null}, "IND4E": {"BCO BRADESCO S.A.": 0.3691734519774969, "BCO DO BRASIL S.A.": -0.6314429225150286, "BCO SANTANDER (BRASIL) S.A.": 1.464364004993358, "CAIXA ECONOMICA FEDERAL": -1.1479079551349096, "ITAÚ UNIBANCO S.A.": -0.054186579320916556, "MÉDIA SEGMENTO": null}}, "z_scores_por_ano": {"2023": {"IND1A": {"BCO BRADESCO S.A.": -0.7276627502957751, "BCO DO BRASIL S.A.": 0.6292941431159661, "BCO SANTANDER (BRASIL) S.A.": -1.3590984002630897, "CAIXA ECONOMICA FEDERAL": 0.4412945512620094, "ITAÚ UNIBANCO S.A.": 1.0161724561808898, "MÉDIA SEGMENTO": null}, "IND1B": {"BCO BRADESCO S.A.": -0.5443616041641575, "BCO DO BRASIL S.A.": 0.820330103074506, "BCO SANTANDER (BRASIL) S.A.": -1.3780733922400452, "CAIXA ECONOMICA FEDERAL": 1.0630705584299396, "ITAÚ UNIBANCO S.A.": 0.03903433489975548, "MÉDIA SEGMENTO": null}, "IND1C": {"BCO BRADESCO S.A.": -0.9162056656618205, "BCO DO BRASIL S.A.": 0.6843613783393984, "BCO SANTANDER (BRASIL) S.A.": -1.2218432936283565, "CAIXA ECONOMICA FEDERAL": 0.9939690947398179, "ITAÚ UNIBANCO S.A.": 0.45971848621095995, "MÉDIA SEGMENTO": null}, "IND1D": {"BCO BRADESCO S.A.": -0.048641688281349786, "BCO DO BRASIL S.A.": -0.051086976895121886, "BCO SANTANDER (BRASIL) S.A.": 0.23429417136705047, "CAIXA ECONOMICA FEDERAL": -1.4692592882926725, "ITAÚ UNIBANCO S.A.": 1.3346937821020948, "MÉDIA SEGMENTO": null}, "IND1E": {"BCO BRADESCO S.A.": 0.6395677577395728, "BCO DO BRASIL S.A.": -0.9747384470701165, "BCO SANTANDER (BRASIL) S.A.": 1.066495696896044, "CAIXA ECONOMICA FEDERAL": -1.1517944387084968, "ITAÚ UNIBANCO S.A.": 0.4204694311429947, "MÉDIA SEGMENTO": null}, "IND2A": {"MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 1.360807945395478, "BCO DO BRASIL S.A.": -0.009280887101694382, "BCO SANTANDER (BRASIL) S.A.": 0.17575661190976402, "CAIXA ECONOMICA FEDERAL": -1.453180633726599, "ITAÚ UNIBANCO S.A.": -0.07410303647695064, "MÉDIA SEGMENTO": null}, "IND2C": {"BCO BRADESCO S.A.": 0.5220773369481181, "BCO DO BRASIL S.A.": -0.20744779520321283, "BCO SANTANDER (BRASIL) S.A.": 0.3320069493938651, "CAIXA ECONOMICA FEDERAL": -1.6204502119144704, "ITAÚ UNIBANCO S.A.": 0.9738137207757007, "MÉDIA SEGMENTO": null}, "IND2D": {"BCO BRADESCO S.A.": -1.6959436745018257, "BCO DO BRASIL S.A.": 0.041016634745431775, "BCO SANTANDER (BRASIL) S.A.": 0.32812948017083426, "CAIXA ECONOMICA FEDERAL": 0.9224623345174165, "ITAÚ UNIBANCO S.A.": 0.4043352250681376, "MÉDIA SEGMENTO": null}, "IND2E": {"BCO BRADESCO S.A.": 0.6226009074146033, "BCO DO BRASIL S.A.": -0.7162710412203417, "BCO SANTANDER (BRASIL) S.A.": 1.4665820263035512, "CAIXA ECONOMICA FEDERAL": -0.7413081724482452, "ITAÚ UNIBANCO S.A.": -0.6316037200495673, "MÉDIA SEGMENTO": null}, "IND3A": {"BCO BRADESCO S.A.": -1.048237183960361, "BCO DO BRASIL S.A.": -0.1733561653086296, "BCO SANTANDER (BRASIL) S.A.": -0.32157225251057664, "CAIXA ECONOMICA FEDERAL": 1.6595742691116822, "ITAÚ UNIBANCO S.A.": -0.11640866733211427, "MÉDIA SEGMENTO": null}, "IND3B": {"BCO BRADESCO S.A.": -0.06999773074296546, "BCO DO BRASIL S.A.": 0.5134227764991658, "BCO SANTANDER (BRASIL) S.A.": -1.4810736336714916, "CAIXA ECONOMICA FEDERAL": 1.2257758361104825, "ITAÚ UNIBANCO S.A.": -0.1881272481951911, "MÉDIA SEGMENTO": null}, "IND3C": {"BCO BRADESCO S.A.": 0.4630812887427829, "BCO DO BRASIL S.A.": -1.2374525175036417, "BCO SANTANDER (BRASIL) S.A.": -0.8902074363608328, "CAIXA ECONOMICA FEDERAL": 0.6368582180998419, "ITAÚ UNIBANCO S.A.": 1.0277204470218497, "MÉDIA SEGMENTO": null}, "IND3D": {"BCO BRADESCO S.A.": 0.431475459072163, "BCO DO BRASIL S.A.": -1.2469820634596194, "BCO SANTANDER (BRASIL) S.A.": 1.193986639723496, "CAIXA ECONOMICA FEDERAL": -0.8063449508909949, "ITAÚ UNIBANCO S.A.": 0.4278649155549557, "MÉDIA SEGMENTO": null}, "IND3E": {"BCO BRADESCO S.A.": 0.8410766332163955, "BCO DO BRASIL S.A.": -0.8274961754226152, "BCO SANTANDER (BRASIL) S.A.": 1.2639145479842844, "CAIXA ECONOMICA FEDERAL": -0.9504873360977911, "ITAÚ UNIBANCO S.A.": -0.3270076696802741, "MÉDIA SEGMENTO": null}, "IND4A": {"BCO BRADESCO S.A.": -0.627883885283339, "BCO DO BRASIL S.A.": 1.1542302223909566, "BCO SANTANDER (BRASIL) S.A.": -0.8940581495315311, "CAIXA ECONOMICA FEDERAL": -0.6547645255326544, "ITAÚ UNIBANCO S.A.": 1.0224763379565678, "MÉDIA SEGMENTO": null}, "IND4B": {"BCO BRADESCO S.A.": 0.42840791543828105, "BCO DO BRASIL S.A.": -0.6858238610043197, "BCO SANTANDER (BRASIL) S.A.": 1.4275396708048385, "CAIXA ECONOMICA FEDERAL": -1.143473902139504, "ITAÚ UNIBANCO S.A.": -0.026649823099296897, "MÉDIA SEGMENTO": null}, "IND4C": {"BCO BRADESCO S.A.": -0.8448862791902251, "BCO DO BRASIL S.A.": 1.1612833782012566, "BCO SANTANDER (BRASIL) S.A.": -0.5767336293519112, "CAIXA ECONOMICA FEDERAL": -0.7561383570007989, "ITAÚ UNIBANCO S.A.": 1.016474887341679, "MÉDIA SEGMENTO": null}, "IND4D": {"BCO BRADESCO S.A.": -0.13418588985421073, "BCO DO BRASIL S.A.": 1.06914531147858, "BCO SANTANDER (BRASIL) S.A.": -0.4272225295864248, "CAIXA ECONOMICA FEDERAL": -1.378035912269665, "ITAÚ UNIBANCO S.A.": 0.8702990202317201, "MÉDIA SEGMENTO": null}, "IND4E": {"BCO BRADESCO S.A.": 0.7450941724371659, "BCO DO BRASIL S.A.": -0.6435547115317217, "BCO SANTANDER (BRASIL) S.A.": 1.3440314108323637, "CAIXA ECONOMICA FEDERAL": -1.0222967057345473, "ITAÚ UNIBANCO S.A.": -0.42327416600326107, "MÉDIA SEGMENTO": null}}, "2024": {"IND1A": {"BCO BRADESCO S.A.": -0.935490629952157, "BCO DO BRASIL S.A.": 0.3465718651069138, "BCO SANTANDER (BRASIL) S.A.": -1.1503454719745017, "CAIXA ECONOMICA FEDERAL": 0.5790030799814064, "ITAÚ UNIBANCO S.A.": 1.1602611568383376, "MÉDIA SEGMENTO": null}, "IND1B": {"BCO BRADESCO S.A.": -0.6602576043726018, "BCO DO BRASIL S.A.": 0.9778555891523962, "BCO SANTANDER (BRASIL) S.A.": -1.208347387526224, "CAIXA ECONOMICA FEDERAL": 1.0581706235379926, "ITAÚ UNIBANCO S.A.": -0.16742122079156307, "MÉDIA SEGMENTO": null}, "IND1C": {"BCO BRADESCO S.A.": -0.22294105802211037, "BCO DO BRASIL S.A.": 0.5988689119605679, "BCO SANTANDER (BRASIL) S.A.": -1.6349019471187811, "CAIXA ECONOMICA FEDERAL": 0.8807250319673294, "ITAÚ UNIBANCO S.A.": 0.3782490612129944, "MÉDIA SEGMENTO": null}, "IND1D": {"BCO BRADESCO S.A.": -0.030469467543631144, "BCO DO BRASIL S.A.": -0.43026111297248026, "BCO SANTANDER (BRASIL) S.A.": 0.8868508939372567, "CAIXA ECONOMICA FEDERAL": -1.4248054305571243, "ITAÚ UNIBANCO S.A.": 0.9986851171359801, "MÉDIA SEGMENTO": null}, "IND1E": {"BCO BRADESCO S.A.": 0.30551087043942826, "BCO DO BRASIL S.A.": -0.8752261730320312, "BCO SANTANDER (BRASIL) S.A.": 1.2237087778256197, "CAIXA ECONOMICA FEDERAL": -1.1723739754020703, "ITAÚ UNIBANCO S.A.": 0.5183805001690566, "MÉDIA SEGMENTO": null}, "IND2A": {"MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 1.395015123315524, "BCO DO BRASIL S.A.": 0.07698266620485843, "BCO SANTANDER (BRASIL) S.A.": -0.025806233612552857, "CAIXA ECONOMICA FEDERAL": -1.4307699632052018, "ITAÚ UNIBANCO S.A.": -0.015421592702626576, "MÉDIA SEGMENTO": null}, "IND2C": {"BCO BRADESCO S.A.": 0.4249548130337713, "BCO DO BRASIL S.A.": -0.2668046456896393, "BCO SANTANDER (BRASIL) S.A.": 0.43260714044383214, "CAIXA ECONOMICA FEDERAL": -1.5966439326904363, "ITAÚ UNIBANCO S.A.": 1.005886624902472, "MÉDIA SEGMENTO": null}, "IND2D": {"BCO BRADESCO S.A.": -0.35453434460183736, "BCO DO BRASIL S.A.": -1.2068751295120383, "BCO SANTANDER (BRASIL) S.A.": 1.1732622936270418, "CAIXA ECONOMICA FEDERAL": 0.8890139811245767, "ITAÚ UNIBANCO S.A.": -0.5008668006377445, "MÉDIA SEGMENTO": null}, "IND2E": {"BCO BRADESCO S.A.": 0.07829720531084022, "BCO DO BRASIL S.A.": -0.5907604660699896, "BCO SANTANDER (BRASIL) S.A.": 1.7047158167089023, "CAIXA ECONOMICA FEDERAL": -0.7146221113350018, "ITAÚ UNIBANCO S.A.": -0.47763044461475157, "MÉDIA SEGMENTO": null}, "IND3A": {"BCO BRADESCO S.A.": -1.098351988459461, "BCO DO BRASIL S.A.": -0.2393893531423346, "BCO SANTANDER (BRASIL) S.A.": -0.14584222384021603, "CAIXA ECONOMICA FEDERAL": 1.6402726102765435, "ITAÚ UNIBANCO S.A.": -0.1566890448345324, "MÉDIA SEGMENTO": null}, "IND3B": {"BCO BRADESCO S.A.": -0.223652313738272, "BCO DO BRASIL S.A.": 0.6670830735692604, "BCO SANTANDER (BRASIL) S.A.": -1.415943104403741, "CAIXA ECONOMICA FEDERAL": 1.2029132766379642, "ITAÚ UNIBANCO S.A.": -0.2304009320652143, "MÉDIA SEGMENTO": null}, "IND3C": {"BCO BRADESCO S.A.": 0.13714564957044478, "BCO DO BRASIL S.A.": -1.261923464957415, "BCO SANTANDER (BRASIL) S.A.": -0.7700875579963253, "CAIXA ECONOMICA FEDERAL": 0.9623993294266859, "ITAÚ UNIBANCO S.A.": 0.9324660439566121, "MÉDIA SEGMENTO": null}, "IND3D": {"BCO BRADESCO S.A.": 0.017117560428755903, "BCO DO BRASIL S.A.": -1.520443703166019, "BCO SANTANDER (BRASIL) S.A.": 1.2634354819763232, "CAIXA ECONOMICA FEDERAL": -0.05741722619625975, "ITAÚ UNIBANCO S.A.": 0.2973078869571976, "MÉDIA SEGMENTO": null}, "IND3E": {"BCO BRADESCO S.A.": 0.23617494411132622, "BCO DO BRASIL S.A.": -0.6429070506532866, "BCO SANTANDER (BRASIL) S.A.": 1.6374760712385747, "CAIXA ECONOMICA FEDERAL": -0.8300795541719579, "ITAÚ UNIBANCO S.A.": -0.4006644105246566, "MÉDIA SEGMENTO": null}, "IND4A": {"BCO BRADESCO S.A.": -0.6189333005604898, "BCO DO BRASIL S.A.": 1.158143823038504, "BCO SANTANDER (BRASIL) S.A.": -0.8180533386043753, "CAIXA ECONOMICA FEDERAL": -0.7458854686074611, "ITAÚ UNIBANCO S.A.": 1.024728284733822, "MÉDIA SEGMENTO": null}, "IND4B": {"BCO BRADESCO S.A.": 0.08347223897062224, "BCO DO BRASIL S.A.": -0.5907575086925445, "BCO SANTANDER (BRASIL) S.A.": 1.624018475088737, "CAIXA ECONOMICA FEDERAL": -0.9960053908584521, "ITAÚ UNIBANCO S.A.": -0.12072781450836229, "MÉDIA SEGMENTO": null}, "IND4C": {"BCO BRADESCO S.A.": -0.8853106878822414, "BCO DO BRASIL S.A.": 1.2488851687079423, "BCO SANTANDER (BRASIL) S.A.": 0.06831213762229545, "CAIXA ECONOMICA FEDERAL": -1.0987176993030991, "ITAÚ UNIBANCO S.A.": 0.6668310808551027, "MÉDIA SEGMENTO": null}, "IND4D": {"BCO BRADESCO S.A.": 0.010974278479338878, "BCO DO BRASIL S.A.": 1.0733979622980883, "BCO SANTANDER (BRASIL) S.A.": 0.005455603956682815, "CAIXA ECONOMICA FEDERAL": -1.6064703859036722, "ITAÚ UNIBANCO S.A.": 0.516642541169563, "MÉDIA SEGMENTO": null}, "IND4E": {"BCO BRADESCO S.A.": 0.13221223254594786, "BCO DO BRASIL S.A.": -0.552463938149305, "BCO SANTANDER (BRASIL) S.A.": 1.6682575942709825, "CAIXA ECONOMICA FEDERAL": -0.864274429005252, "ITAÚ UNIBANCO S.A.": -0.3837314596623745, "MÉDIA SEGMENTO": null}}, "2025": {"IND1A": {"BCO BRADESCO S.A.": -1.5557922098380277, "BCO DO BRASIL S.A.": 0.7299334776000183, "BCO SANTANDER (BRASIL) S.A.": -0.4140060488633693, "CAIXA ECONOMICA FEDERAL": 0.3889839418843189, "ITAÚ UNIBANCO S.A.": 0.8508808392170606, "MÉDIA SEGMENTO": null}, "IND1B": {"BCO BRADESCO S.A.": -0.2117661101808878, "BCO DO BRASIL S.A.": 0.8824029967940887, "BCO SANTANDER (BRASIL) S.A.": -1.1309440973339115, "CAIXA ECONOMICA FEDERAL": 1.1766059682430596, "ITAÚ UNIBANCO S.A.": -0.7162987575223507, "MÉDIA SEGMENTO": null}, "IND1C": {"BCO BRADESCO S.A.": -0.1577618722225462, "BCO DO BRASIL S.A.": 0.646324415658235, "BCO SANTANDER (BRASIL) S.A.": -0.8351829763781847, "CAIXA ECONOMICA FEDERAL": 1.3564780987048581, "ITAÚ UNIBANCO S.A.": -1.0098576657623628, "MÉDIA SEGMENTO": null}, "IND1D": {"BCO BRADESCO S.A.": -0.15080323744757804, "BCO DO BRASIL S.A.": 0.32870250841179544, "BCO SANTANDER (BRASIL) S.A.": 0.6149587297721453, "CAIXA ECONOMICA FEDERAL": -1.6567319204136604, "ITAÚ UNIBANCO S.A.": 0.8638739196772977, "MÉDIA SEGMENTO": null}, "IND1E": {"BCO BRADESCO S.A.": 0.1879451693660395, "BCO DO BRASIL S.A.": 0.7713436366551738, "BCO SANTANDER (BRASIL) S.A.": 0.4487874409193893, "CAIXA ECONOMICA FEDERAL": -1.747339633528013, "ITAÚ UNIBANCO S.A.": 0.33926338658740807, "MÉDIA SEGMENTO": null}, "IND2A": {"BCO BRADESCO S.A.": -0.6556219221206097, "BCO DO BRASIL S.A.": -0.41443230431060385, "BCO SANTANDER (BRASIL) S.A.": -1.0278963538189765, "CAIXA ECONOMICA FEDERAL": 1.3146221681401404, "ITAÚ UNIBANCO S.A.": 0.7833284121100489, "MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 1.2498844992214666, "BCO DO BRASIL S.A.": -0.10199999315850547, "BCO SANTANDER (BRASIL) S.A.": 0.1270104549457949, "CAIXA ECONOMICA FEDERAL": -1.5314761443438747, "ITAÚ UNIBANCO S.A.": 0.25658118333512064, "MÉDIA SEGMENTO": null}, "IND2C": {"BCO BRADESCO S.A.": -0.016643805476547896, "BCO DO BRASIL S.A.": -0.34784361114365137, "BCO SANTANDER (BRASIL) S.A.": 0.9932926079301655, "CAIXA ECONOMICA FEDERAL": -1.4750919633688246, "ITAÚ UNIBANCO S.A.": 0.8462867720588569, "MÉDIA SEGMENTO": null}, "IND2D": {"BCO BRADESCO S.A.": 0.05247667380583066, "BCO DO BRASIL S.A.": -0.39721570839783743, "BCO SANTANDER (BRASIL) S.A.": 1.6623619305258466, "CAIXA ECONOMICA FEDERAL": -0.3363570762318454, "ITAÚ UNIBANCO S.A.": -0.9812658197019933, "MÉDIA SEGMENTO": null}, "IND2E": {"BCO BRADESCO S.A.": 0.35000033767464567, "BCO DO BRASIL S.A.": -0.6928136045059461, "BCO SANTANDER (BRASIL) S.A.": 0.8493978254984776, "CAIXA ECONOMICA FEDERAL": -1.3819460015924487, "ITAÚ UNIBANCO S.A.": 0.8753614429252713, "MÉDIA SEGMENTO": null}, "IND3A": {"BCO BRADESCO S.A.": -0.9634697828461298, "BCO DO BRASIL S.A.": -0.08838934523737035, "BCO SANTANDER (BRASIL) S.A.": -0.2731986433640521, "CAIXA ECONOMICA FEDERAL": 1.6899982900415407, "ITAÚ UNIBANCO S.A.": -0.36494051859398946, "MÉDIA SEGMENTO": null}, "IND3B": {"BCO BRADESCO S.A.": -0.5970633808480348, "BCO DO BRASIL S.A.": 0.7095268794834044, "BCO SANTANDER (BRASIL) S.A.": -1.4020692719506247, "CAIXA ECONOMICA FEDERAL": 1.058775807214445, "ITAÚ UNIBANCO S.A.": 0.23082996610081336, "MÉDIA SEGMENTO": null}, "IND3C": {"BCO BRADESCO S.A.": -0.7025220023222107, "BCO DO BRASIL S.A.": -1.0272959097088676, "BCO SANTANDER (BRASIL) S.A.": -0.022840841582776335, "CAIXA ECONOMICA FEDERAL": 1.5526051684758206, "ITAÚ UNIBANCO S.A.": 0.20005358513803348, "MÉDIA SEGMENTO": null}, "IND3D": {"BCO BRADESCO S.A.": -0.5081302117853482, "BCO DO BRASIL S.A.": -1.2642605151762387, "BCO SANTANDER (BRASIL) S.A.": 1.161424959559926, "CAIXA ECONOMICA FEDERAL": 0.8568001773168399, "ITAÚ UNIBANCO S.A.": -0.24583440991517932, "MÉDIA SEGMENTO": null}, "IND3E": {"BCO BRADESCO S.A.": 0.142340647483918, "BCO DO BRASIL S.A.": -0.7189703648504154, "BCO SANTANDER (BRASIL) S.A.": 0.9230321537946298, "CAIXA ECONOMICA FEDERAL": -1.3025450705505224, "ITAÚ UNIBANCO S.A.": 0.9561426341223894, "MÉDIA SEGMENTO": null}, "IND4A": {"BCO BRADESCO S.A.": -0.4440015095887406, "BCO DO BRASIL S.A.": -1.1471614694023278, "BCO SANTANDER (BRASIL) S.A.": -0.5017591815924362, "CAIXA ECONOMICA FEDERAL": 1.1963933335906014, "ITAÚ UNIBANCO S.A.": 0.896528826992902, "MÉDIA SEGMENTO": null}, "IND4B": {"BCO BRADESCO S.A.": -0.1964798539856885, "BCO DO BRASIL S.A.": -0.249351458563721, "BCO SANTANDER (BRASIL) S.A.": 0.8669396853658787, "CAIXA ECONOMICA FEDERAL": -1.4472774715855519, "ITAÚ UNIBANCO S.A.": 1.0261690987690824, "MÉDIA SEGMENTO": null}, "IND4C": {"BCO BRADESCO S.A.": -0.3347646825803689, "BCO DO BRASIL S.A.": -1.3324183617071754, "BCO SANTANDER (BRASIL) S.A.": 0.6277170485904865, "CAIXA ECONOMICA FEDERAL": -0.2478347338488235, "ITAÚ UNIBANCO S.A.": 1.287300729545883, "MÉDIA SEGMENTO": null}, "IND4D": {"BCO BRADESCO S.A.": 0.47023548900103884, "BCO DO BRASIL S.A.": -1.0056160413084703, "BCO SANTANDER (BRASIL) S.A.": 0.5419618455462024, "CAIXA ECONOMICA FEDERAL": -1.1154665912452437, "ITAÚ UNIBANCO S.A.": 1.1088852980064736, "MÉDIA SEGMENTO": null}, "IND4E": {"BCO BRADESCO S.A.": 0.26741504171069846, "BCO DO BRASIL S.A.": -0.6220474479925707, "BCO SANTANDER (BRASIL) S.A.": 0.9785180242598795, "CAIXA ECONOMICA FEDERAL": -1.4049734608811262, "ITAÚ UNIBANCO S.A.": 0.7810878429031192, "MÉDIA SEGMENTO": null}}, "2026": {"IND1A": {"BCO BRADESCO S.A.": -1.5601439780562327, "BCO DO BRASIL S.A.": 0.7971669922478785, "BCO SANTANDER (BRASIL) S.A.": -0.4399713986559966, "CAIXA ECONOMICA FEDERAL": 0.5197480803482216, "ITAÚ UNIBANCO S.A.": 0.6832003041161273, "MÉDIA SEGMENTO": null}, "IND1B": {"BCO BRADESCO S.A.": -0.5138754921169547, "BCO DO BRASIL S.A.": 0.9633704564911318, "BCO SANTANDER (BRASIL) S.A.": -1.0199843186574789, "CAIXA ECONOMICA FEDERAL": 1.1809991859718252, "ITAÚ UNIBANCO S.A.": -0.6105098316885251, "MÉDIA SEGMENTO": null}, "IND1C": {"BCO BRADESCO S.A.": -0.8883677957419619, "BCO DO BRASIL S.A.": 0.5748813324902635, "BCO SANTANDER (BRASIL) S.A.": -0.982030944483973, "CAIXA ECONOMICA FEDERAL": 1.3814979832599183, "ITAÚ UNIBANCO S.A.": -0.08598057552424669, "MÉDIA SEGMENTO": null}, "IND1D": {"BCO BRADESCO S.A.": 0.17420298439628262, "BCO DO BRASIL S.A.": 0.8544393406664876, "BCO SANTANDER (BRASIL) S.A.": 0.48016944397814415, "CAIXA ECONOMICA FEDERAL": -1.7215582926807171, "ITAÚ UNIBANCO S.A.": 0.21274652363980276, "MÉDIA SEGMENTO": null}, "IND1E": {"BCO BRADESCO S.A.": 0.3377597118891297, "BCO DO BRASIL S.A.": 1.5657527770312967, "BCO SANTANDER (BRASIL) S.A.": -0.2823499800128776, "CAIXA ECONOMICA FEDERAL": -0.6682240156382354, "ITAÚ UNIBANCO S.A.": -0.9529384932693157, "MÉDIA SEGMENTO": null}, "IND2A": {"BCO BRADESCO S.A.": -0.5828467417613432, "BCO DO BRASIL S.A.": -0.25751578669717545, "BCO SANTANDER (BRASIL) S.A.": -1.2155200218726447, "CAIXA ECONOMICA FEDERAL": 0.988193059680087, "ITAÚ UNIBANCO S.A.": 1.067689490651076, "MÉDIA SEGMENTO": null}, "IND2B": {"BCO BRADESCO S.A.": 1.1324145284609193, "BCO DO BRASIL S.A.": 0.10560896088997825, "BCO SANTANDER (BRASIL) S.A.": 0.3681248931871994, "CAIXA ECONOMICA FEDERAL": -1.6034215635897844, "ITAÚ UNIBANCO S.A.": -0.0027268189483102604, "MÉDIA SEGMENTO": null}, "IND2C": {"BCO BRADESCO S.A.": 0.053629237437697125, "BCO DO BRASIL S.A.": -0.2926909357749848, "BCO SANTANDER (BRASIL) S.A.": 1.0017465961524494, "CAIXA ECONOMICA FEDERAL": -1.5252645510251888, "ITAÚ UNIBANCO S.A.": 0.7625796532100274, "MÉDIA SEGMENTO": null}, "IND2D": {"BCO BRADESCO S.A.": 0.0823981094855871, "BCO DO BRASIL S.A.": -0.2298993464973562, "BCO SANTANDER (BRASIL) S.A.": 1.610691106713046, "CAIXA ECONOMICA FEDERAL": -0.3604017887726346, "ITAÚ UNIBANCO S.A.": -1.1027880809286426, "MÉDIA SEGMENTO": null}, "IND2E": {"BCO BRADESCO S.A.": 1.126829148818914, "BCO DO BRASIL S.A.": -0.5885145059904344, "BCO SANTANDER (BRASIL) S.A.": 0.8678425977156965, "CAIXA ECONOMICA FEDERAL": -1.26969880992012, "ITAÚ UNIBANCO S.A.": -0.13645843062405474, "MÉDIA SEGMENTO": null}, "IND3A": {"BCO BRADESCO S.A.": -0.8837656653073598, "BCO DO BRASIL S.A.": -0.24253462338858459, "BCO SANTANDER (BRASIL) S.A.": -0.43072274342268, "CAIXA ECONOMICA FEDERAL": 1.7172481037946843, "ITAÚ UNIBANCO S.A.": -0.16022507167605882, "MÉDIA SEGMENTO": null}, "IND3B": {"BCO BRADESCO S.A.": -0.6385576225583119, "BCO DO BRASIL S.A.": 0.6805006105630725, "BCO SANTANDER (BRASIL) S.A.": -1.365750430073228, "CAIXA ECONOMICA FEDERAL": 1.1021626065850105, "ITAÚ UNIBANCO S.A.": 0.2216448354834591, "MÉDIA SEGMENTO": null}, "IND3C": {"BCO BRADESCO S.A.": -0.5770493651733827, "BCO DO BRASIL S.A.": -1.1043366644917585, "BCO SANTANDER (BRASIL) S.A.": 0.09928005045505045, "CAIXA ECONOMICA FEDERAL": 1.561140117295054, "ITAÚ UNIBANCO S.A.": 0.02096586191503412, "MÉDIA SEGMENTO": null}, "IND3D": {"BCO BRADESCO S.A.": -0.4324097204633606, "BCO DO BRASIL S.A.": -1.195076912460506, "BCO SANTANDER (BRASIL) S.A.": 1.0547114691946466, "CAIXA ECONOMICA FEDERAL": 1.030820597524654, "ITAÚ UNIBANCO S.A.": -0.45804543379543367, "MÉDIA SEGMENTO": null}, "IND3E": {"BCO BRADESCO S.A.": 0.8194994292665725, "BCO DO BRASIL S.A.": -0.6404236725846131, "BCO SANTANDER (BRASIL) S.A.": 1.0759310477532793, "CAIXA ECONOMICA FEDERAL": -1.3250453528973452, "ITAÚ UNIBANCO S.A.": 0.07003854846210648, "MÉDIA SEGMENTO": null}, "IND4A": {"BCO BRADESCO S.A.": -0.04722605581525215, "BCO DO BRASIL S.A.": -0.9889228628909837, "BCO SANTANDER (BRASIL) S.A.": -0.12317193129708989, "CAIXA ECONOMICA FEDERAL": -0.5002973356579759, "ITAÚ UNIBANCO S.A.": 1.659618185661302, "MÉDIA SEGMENTO": null}, "IND4B": {"BCO BRADESCO S.A.": 0.20608043327099448, "BCO DO BRASIL S.A.": 1.095521667142281, "BCO SANTANDER (BRASIL) S.A.": 0.5775916745476319, "CAIXA ECONOMICA FEDERAL": -1.513211029309256, "ITAÚ UNIBANCO S.A.": -0.36598274565165073, "MÉDIA SEGMENTO": null}, "IND4C": {"BCO BRADESCO S.A.": -0.3527150471071061, "BCO DO BRASIL S.A.": -1.1328121045570003, "BCO SANTANDER (BRASIL) S.A.": 0.5540348098621092, "CAIXA ECONOMICA FEDERAL": -0.49642202368780186, "ITAÚ UNIBANCO S.A.": 1.4279143654897994, "MÉDIA SEGMENTO": null}, "IND4D": {"BCO BRADESCO S.A.": 0.02884346774063772, "BCO DO BRASIL S.A.": -1.0193340970608915, "BCO SANTANDER (BRASIL) S.A.": 0.671130996810511, "CAIXA ECONOMICA FEDERAL": -0.9490838985688742, "ITAÚ UNIBANCO S.A.": 1.2684435310786164, "MÉDIA SEGMENTO": null}, "IND4E": {"BCO BRADESCO S.A.": 0.8968143770184355, "BCO DO BRASIL S.A.": -0.4905084250429183, "BCO SANTANDER (BRASIL) S.A.": 1.0314936512965125, "CAIXA ECONOMICA FEDERAL": -1.373694599983305, "ITAÚ UNIBANCO S.A.": -0.06410500328872477, "MÉDIA SEGMENTO": null}}}, "cenarios": {"saude": {"nome": "Saúde Institucional", "emoji": "🏛️", "subtitle": "Sobrevivência de longo prazo", "pergunta": "Qual instituição vai SOBREVIVER e prosperar em 3-5 anos?", "pesos": {"GESTÃO": 0.4, "CUSTOS": 0.3, "LIQUIDEZ": 0.2, "RENTABILIDADE": 0.1}, "racional": "Prioriza qualidade de crédito, estrutura de capital e resiliência. Gestão é leading indicator: prevê o futuro. Um banco lucrativo hoje mas mal gerido pode quebrar; um banco bem gerido com resultado fraco tende a se recuperar."}, "desempenho": {"nome": "Desempenho Atual", "emoji": "💰", "subtitle": "Performance no presente", "pergunta": "Qual instituição está gerando MELHORES RESULTADOS agora?", "pesos": {"CUSTOS": 0.35, "RENTABILIDADE": 0.35, "GESTÃO": 0.2, "LIQUIDEZ": 0.1}, "racional": "Prioriza eficiência operacional e geração de lucro — os resultados concretos. Parte da premissa que 'resultado é o que importa': custos baixos e rentabilidade alta refletem uma operação que está funcionando de fato, aqui e agora."}, "estabilidade": {"nome": "Estabilidade", "emoji": "⚖️", "subtitle": "Equilíbrio entre dimensões", "pergunta": "Qual instituição é mais EQUILIBRADA em todas as frentes?", "pesos": {"GESTÃO": 0.3, "CUSTOS": 0.3, "LIQUIDEZ": 0.2, "RENTABILIDADE": 0.2}, "racional": "Distribui o peso de forma mais equilibrada entre as 4 dimensões. Não assume que uma dimensão prediz as outras — avalia cada pilar de forma mais balanceada, premiando consistência geral em vez de excelência em uma área específica."}}};
+
+let cenarioAtivo = 'saude';
+
+function abrirModal() { document.getElementById('modal').classList.add('active'); }
+function fecharModal() { document.getElementById('modal').classList.remove('active'); }
+function selecionarLevel(level) {
+    document.querySelectorAll('.level-option').forEach(b => b.classList.remove('active'));
+    event.target.closest('.level-option').classList.add('active');
+    document.querySelectorAll('.level-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('level-' + level).classList.add('active');
+}
+
+function getZScores(ano) {
+    return !ano || ano === '' ? rawData.z_scores : (rawData.z_scores_por_ano[ano] || rawData.z_scores);
+}
+function getMedias(ano) {
+    return !ano || ano === '' ? rawData.medias : (rawData.medias_por_ano[ano] || rawData.medias);
+}
+
+function getMedioGrupoZ(banco, grupo, ano) {
+    const z = getZScores(ano);
+    const inds = rawData.indicadores.filter(i => rawData.indicador_grupos[i] === grupo);
+    let soma = 0, soma_pesos = 0;
+    for (let ind of inds) {
+        if (z[ind] && z[ind][banco] !== null) {
+            const peso = rawData.indicador_pesos[ind];
+            soma += z[ind][banco] * peso;
+            soma_pesos += peso;
+        }
+    }
+    return soma_pesos > 0 ? soma / soma_pesos : null;
+}
+
+function getScoreCenario(banco, cenarioKey, ano) {
+    const pesos = rawData.cenarios[cenarioKey].pesos;
+    let soma = 0, soma_pesos = 0;
+    for (let grupo in pesos) {
+        const score = getMedioGrupoZ(banco, grupo, ano);
+        if (score !== null) {
+            soma += score * pesos[grupo];
+            soma_pesos += pesos[grupo];
+        }
+    }
+    return soma_pesos > 0 ? soma / soma_pesos : 0;
+}
+
+function rankear(bancos, valores) {
+    return bancos.map((b, i) => ({ banco: b, valor: valores[i] }))
+        .filter(x => x.valor !== null).sort((a, b) => b.valor - a.valor);
+}
+
+// === SELETOR DE CENÁRIOS ===
+function renderCenarioBar() {
+    const bar = document.getElementById('cenario-bar');
+    let html = '';
+    for (let key in rawData.cenarios) {
+        const c = rawData.cenarios[key];
+        const active = key === cenarioAtivo ? 'active' : '';
+        const pesosOrdenados = Object.entries(c.pesos).sort((a,b) => b[1]-a[1]);
+        const pesosStr = pesosOrdenados.map(([g,p]) => g.substring(0,4) + ' ' + (p*100).toFixed(0) + '%').join(' · ');
+        html += '<div class="cenario-card ' + active + '" onclick="trocarCenario(\'' + key + '\')">';
+        html += '<div class="emoji">' + c.emoji + '</div>';
+        html += '<div class="nome">' + c.nome + '</div>';
+        html += '<div class="subtitle">' + c.subtitle + '</div>';
+        html += '<div class="pesos-mini">' + pesosStr + '</div>';
+        html += '</div>';
+    }
+    bar.innerHTML = html;
+}
+
+function renderCenarioInfo() {
+    const c = rawData.cenarios[cenarioAtivo];
+    const info = document.getElementById('cenario-info');
+    info.innerHTML = '<h2>' + c.emoji + ' ' + c.nome + '</h2>' +
+        '<div class="pergunta">"' + c.pergunta + '"</div>' +
+        '<div class="racional">' + c.racional + '</div>';
+}
+
+function trocarCenario(key) {
+    cenarioAtivo = key;
+    renderCenarioBar();
+    renderCenarioInfo();
+    // Atualiza a aba ativa
+    const activeTab = document.querySelector('.tab-content.active').id;
+    if (activeTab === 'overall') mostrarGeral();
+    else if (activeTab === 'comparador') mostrarComparador();
+}
+
+function showTab(n) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+    document.getElementById(n).classList.add('active');
+    event.target.classList.add('active');
+    if (n === 'overall') mostrarGeral();
+    else if (n === 'grupos') mostrarGrupo();
+    else if (n === 'indicadores') mostrarIndicador();
+    else if (n === 'comparador') mostrarComparador();
+    else mostrarHeatmap();
+}
+
+function mostrarGeral() {
+    const ano = document.getElementById('ano-overall').value;
+    const c = rawData.cenarios[cenarioAtivo];
+    const bancos = rawData.bancos_5;
+    const vals = bancos.map(b => getScoreCenario(b, cenarioAtivo, ano));
+    const ranking = rankear(bancos, vals);
+
+    document.getElementById('overall-info').innerHTML = 'ℹ️ Cenário ativo: <strong>' + c.emoji + ' ' + c.nome + '</strong> — ' + c.pergunta;
+
+    let html = '<div class="ranking-table"><table><thead><tr><th>Posição</th><th>Instituição</th><th>Score (Z)</th></tr></thead><tbody>';
+    ranking.forEach((item, i) => {
+        html += '<tr><td><span class="rank-badge rank-' + (i+1) + '">' + (i+1) + '</span></td><td>' + item.banco + '</td><td>' + item.valor.toFixed(3) + '</td></tr>';
+    });
+    document.getElementById('overall-content').innerHTML = html + '</tbody></table></div>';
+}
+
+function mostrarGrupo() {
+    const grupo = document.getElementById('grupo-select').value;
+    const ano = document.getElementById('ano-grupo').value;
+    const bancos = rawData.bancos_5;
+    const vals = bancos.map(b => getMedioGrupoZ(b, grupo, ano));
+    const ranking = rankear(bancos, vals);
+    let html = '<div class="ranking-table"><table><thead><tr><th>Posição</th><th>Instituição</th><th>' + grupo + ' (Z)</th></tr></thead><tbody>';
+    ranking.forEach((item, i) => {
+        html += '<tr><td><span class="rank-badge rank-' + (i+1) + '">' + (i+1) + '</span></td><td>' + item.banco + '</td><td>' + item.valor.toFixed(3) + '</td></tr>';
+    });
+    document.getElementById('grupo-content').innerHTML = html + '</tbody></table></div>';
+}
+
+function mostrarIndicador() {
+    const ind = document.getElementById('ind-select').value || rawData.indicadores[0];
+    const ano = document.getElementById('ano-ind').value;
+    const z = getZScores(ano);
+    const m = getMedias(ano);
+    const bancos = rawData.bancos_5;
+    const peso_pct = (rawData.indicador_pesos[ind] * 100).toFixed(0);
+    const dir = rawData.indicador_direction[ind] === 'lower_is_better' ? ' (menor=melhor)' : ' (maior=melhor)';
+    const ranking = bancos.map((b) => ({
+        banco: b,
+        valor: z[ind] && z[ind][b] ? z[ind][b] : null,
+        media: m[ind] && m[ind][b] ? m[ind][b] : null
+    })).filter(x => x.valor !== null).sort((a, b) => b.valor - a.valor);
+    let html = '<div class="ranking-table"><table><thead><tr><th>Posição</th><th>Instituição</th><th>' + ind + ' (' + peso_pct + '%' + dir + ')</th></tr></thead><tbody>';
+    ranking.forEach((item, i) => {
+        const display = item.media ? (item.media * 100).toFixed(2) + '% (z:' + item.valor.toFixed(2) + ')' : '—';
+        html += '<tr><td><span class="rank-badge rank-' + (i+1) + '">' + (i+1) + '</span></td><td>' + item.banco + '</td><td>' + display + '</td></tr>';
+    });
+    document.getElementById('ind-content').innerHTML = html + '</tbody></table></div>';
+}
+
+function mostrarComparador() {
+    const ano = document.getElementById('ano-comp').value;
+    const bancos = rawData.bancos_5;
+    const cenarioKeys = Object.keys(rawData.cenarios);
+
+    // Calcula rankings de cada cenário
+    const rankings = {};
+    for (let key of cenarioKeys) {
+        const vals = bancos.map(b => getScoreCenario(b, key, ano));
+        rankings[key] = rankear(bancos, vals);
+    }
+
+    // Monta mapa banco -> posição em cada cenário
+    const posMap = {};
+    bancos.forEach(b => posMap[b] = {});
+    for (let key of cenarioKeys) {
+        rankings[key].forEach((item, i) => {
+            posMap[item.banco][key] = { pos: i+1, score: item.valor };
+        });
+    }
+
+    // Ordena bancos pela média das posições
+    const bancosOrdenados = bancos.slice().sort((a, b) => {
+        const mediaA = cenarioKeys.reduce((s,k) => s + posMap[a][k].pos, 0) / cenarioKeys.length;
+        const mediaB = cenarioKeys.reduce((s,k) => s + posMap[b][k].pos, 0) / cenarioKeys.length;
+        return mediaA - mediaB;
+    });
+
+    let html = '<div class="comparador"><table class="comp-table"><thead><tr><th>Instituição</th>';
+    for (let key of cenarioKeys) {
+        const c = rawData.cenarios[key];
+        html += '<th>' + c.emoji + '<br>' + c.nome + '</th>';
+    }
+    html += '</tr></thead><tbody>';
+
+    bancosOrdenados.forEach(banco => {
+        html += '<tr><td>' + banco + '</td>';
+        for (let key of cenarioKeys) {
+            const info = posMap[banco][key];
+            html += '<td><span class="comp-pos comp-pos-' + info.pos + '">' + info.pos + 'º</span>' +
+                    '<span class="comp-score">' + info.score.toFixed(3) + '</span></td>';
+        }
+        html += '</tr>';
+    });
+
+    document.getElementById('comparador-content').innerHTML = html + '</tbody></table></div>';
+}
+
+function mostrarHeatmap() {
+    const ano = document.getElementById('ano-heat').value;
+    const z = getZScores(ano);
+    const m = getMedias(ano);
+    const bancos = rawData.bancos_5;
+    let html = '<div class="heatmap"><table class="heatmap-table"><thead><tr><th>Indicador</th>';
+    bancos.forEach(b => html += '<th>' + b + '</th>');
+    html += '</tr></thead><tbody>';
+    rawData.indicadores.forEach(ind => {
+        const peso_pct = (rawData.indicador_pesos[ind] * 100).toFixed(0);
+        const dir = rawData.indicador_direction[ind] === 'lower_is_better' ? ' ↓' : ' ↑';
+        html += '<tr><td>' + ind + ' (' + peso_pct + '%' + dir + ')<br><small>' + rawData.indicador_nomes[ind] + '</small></td>';
+        bancos.forEach(b => {
+            const valZ = z[ind] && z[ind][b] !== null ? z[ind][b] : null;
+            const valOrig = m[ind] && m[ind][b] ? (m[ind][b] * 100).toFixed(2) : null;
+            let clase = 'heat-2';
+            if (valZ !== null) {
+                if (valZ > 1) clase = 'heat-1';
+                else if (valZ < -1) clase = 'heat-3';
+            }
+            const display = valOrig !== null ? valOrig + '%<br>(z:' + valZ.toFixed(2) + ')' : '—';
+            html += '<td class="' + clase + '">' + display + '</td>';
+        });
+        html += '</tr>';
+    });
+    document.getElementById('heatmap-content').innerHTML = html + '</tbody></table></div>';
+}
+
+function init() {
+    ['ano-overall','ano-grupo','ano-ind','ano-comp','ano-heat'].forEach(id => {
+        const s = document.getElementById(id);
+        rawData.anos.forEach(a => {
+            const o = document.createElement('option');
+            o.value = a; o.textContent = a;
+            s.appendChild(o);
+        });
+    });
+    const indSel = document.getElementById('ind-select');
+    rawData.indicadores.forEach(i => {
+        const o = document.createElement('option');
+        o.value = i;
+        const peso_pct = (rawData.indicador_pesos[i] * 100).toFixed(0);
+        const dir = rawData.indicador_direction[i] === 'lower_is_better' ? ' ↓' : ' ↑';
+        o.textContent = i + ' (' + peso_pct + '%' + dir + ') - ' + rawData.indicador_nomes[i];
+        indSel.appendChild(o);
+    });
+    renderCenarioBar();
+    renderCenarioInfo();
+    mostrarGeral();
+}
+init();
+</script>
+</body>
+</html>
